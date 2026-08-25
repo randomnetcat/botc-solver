@@ -1,0 +1,10 @@
+[project]
+name = "botc-solver"
+version = "0.1.0"
+description = "Solver for Blood on the Clocktower"
+requires-python = ">=3.13"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
