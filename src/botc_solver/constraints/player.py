@@ -6,7 +6,8 @@ from botc_solver.context import GameContext
 class PlayerData:
     def __init__(self, setup: GameContext):
         self.players = tuple(range(setup.num_players))
-        self.PlayerSort = EnumSort("Player", self.players)
+        self.PlayerSort, self.player_symbols = EnumSort("Player", self.players)
+        self._symbol_by_player = {p: s for p, s in zip(self.players, self.player_symbols)}
 
         self._clockwise_neighbor_of = Function(
             "is_clockwise_neighbor_of",

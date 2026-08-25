@@ -12,8 +12,10 @@ class CharacterContext:
         self._time_ctx = time_ctx
         self._player_ctx = player_ctx
 
-        self.character_symbols = tuple(c.name() for c in game.characters)
-        self.CharacterSort = EnumSort("Character", list(self.character_symbols))
+        ordered_characters = list(game.characters)
+        self.CharacterSort, self.character_symbols = EnumSort("Character", ordered_characters)
+
+        self._symbol_by_character = {c: s for c, s in zip(ordered_characters, self.character_symbols)}
 
         self.character_kind_symbols = tuple(k.name for k in CharacterKind)
         self.CharacterKindSort = EnumSort("CharacterKind", list(self.character_kind_symbols))
@@ -51,12 +53,12 @@ class CharacterContext:
         return And(
             *(
                 PbEq(
-                    [(self.character_kind_of(setup_time, p) == kind, 1) for p in self._player_ctx.players],
+                    [(self.character_kind_of(setup_time, p) == kind, 1) for p in self._player_ctx.player_symbols],
                     counts[kind],
                 )
                 for kind in CharacterKind
             ),
-            Distinct(self.character_of(setup_time, p) for p in self._player_ctx.players),
+            Distinct(self.character_of(setup_time, p) for p in self._player_ctx.player_symbols),
         )
 
     def constraints(self) -> ExprRef:
