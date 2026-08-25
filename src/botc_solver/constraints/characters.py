@@ -1,0 +1,63 @@
+from z3 import *
+
+from botc_solver.constraints.player import PlayerData
+from botc_solver.constraints.time import TimeContext
+from botc_solver.context import GameContext
+from botc_solver.setup import CharacterKind, base_character_kind_counts_for
+
+
+class CharacterContext:
+    def __init__(self, game: GameContext, time_ctx: TimeContext, player_ctx: PlayerData):
+        self._game = game
+        self._time_ctx = time_ctx
+        self._player_ctx = player_ctx
+
+        self.character_symbols = tuple(c.name() for c in game.characters)
+        self.CharacterSort = EnumSort("Character", list(self.character_symbols))
+
+        self.character_kind_symbols = tuple(k.name for k in CharacterKind)
+        self.CharacterKindSort = EnumSort("CharacterKind", list(self.character_kind_symbols))
+
+        self._character_of = Function(
+            "character_of",
+            self._time_ctx.TimeSort,
+            self._player_ctx.PlayerSort,
+            self.CharacterSort,
+        )
+
+        self._kind_of_character = Function("kind_of_character", self.CharacterSort, self.CharacterKindSort)
+
+    def character_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
+        return self._character_of(time, player)
+
+    def character_kind_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
+        return self._kind_of_character(self.character_of(time, player))
+
+    def _player_character_constraint(self):
+        t = Const("t", self._time_ctx.TimeSort)
+        p = Const("p", self._player_ctx.PlayerSort)
+
+        # TODO fix simplifying assumptions: no character changes.
+        return ForAll(
+            [t, p],
+            self.character_of(t, p) == self.character_of(self._time_ctx.setup_time(), p),
+        )
+
+    def _setup_constraint(self):
+        setup_time = self._time_ctx.setup_time()
+        counts = base_character_kind_counts_for(self._game.num_players)
+
+        # TODO fix simplifying assumptions: no setup modification.
+        return And(
+            *(
+                PbEq(
+                    [(self.character_kind_of(setup_time, p) == kind, 1) for p in self._player_ctx.players],
+                    counts[kind],
+                )
+                for kind in CharacterKind
+            ),
+            Distinct(self.character_of(setup_time, p) for p in self._player_ctx.players),
+        )
+
+    def constraints(self) -> ExprRef:
+        return And(self._setup_constraint(), self._player_character_constraint())
