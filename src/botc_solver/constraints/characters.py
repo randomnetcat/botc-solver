@@ -3,7 +3,7 @@ from z3 import *
 from botc_solver.constraints.player import PlayerData
 from botc_solver.constraints.time import TimeContext
 from botc_solver.context import GameContext
-from botc_solver.setup import CharacterKind, base_character_kind_counts_for
+from botc_solver.setup import CharacterKind, base_character_kind_counts_for, Character
 
 
 class CharacterContext:
@@ -27,10 +27,23 @@ class CharacterContext:
             self.CharacterSort,
         )
 
+        self._believed_character_of = Function(
+            "believed_character_of",
+            self._time_ctx.TimeSort,
+            self._player_ctx.PlayerSort,
+            self.CharacterSort,
+        )
+
         self._kind_of_character = Function("kind_of_character", self.CharacterSort, self.CharacterKindSort)
+
+    def symbol_for(self, character: Character) -> ExprRef:
+        return self._symbol_by_character[character]
 
     def character_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return self._character_of(time, player)
+
+    def believed_character_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
+        return self._believed_character_of(time, player)
 
     def character_kind_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return self._kind_of_character(self.character_of(time, player))
@@ -39,10 +52,24 @@ class CharacterContext:
         t = Const("t", self._time_ctx.TimeSort)
         p = Const("p", self._player_ctx.PlayerSort)
 
-        # TODO fix simplifying assumptions: no character changes.
         return ForAll(
             [t, p],
-            self.character_of(t, p) == self.character_of(self._time_ctx.setup_time(), p),
+            And(
+                # TODO fix simplifying assumptions: no character changes.
+                self.character_of(t, p) == self.character_of(self._time_ctx.setup_time(), p),
+                # Each player must always believe themself to be something eligible for their character.
+                # For instance, a Drunk must always believe themself to be a Townsfolk, and an Imp must always
+                # believe themself to be an Imp.
+                And(
+                    Implies(
+                        self.character_of(t, p) == self.symbol_for(descriptor.character()),
+                        In(self.believed_character_of(t, p), [
+                            self.symbol_for(c) for c in descriptor.eligible_believed_characters(self._game)
+                        ])
+                    )
+                    for descriptor in self._game.character_descriptors
+                )
+            )
         )
 
     def _setup_constraint(self):
@@ -51,7 +78,7 @@ class CharacterContext:
 
         # TODO fix simplifying assumptions: no setup modification.
         return And(
-            *(
+            And(
                 PbEq(
                     [(self.character_kind_of(setup_time, p) == kind, 1) for p in self._player_ctx.player_symbols],
                     counts[kind],
@@ -59,6 +86,7 @@ class CharacterContext:
                 for kind in CharacterKind
             ),
             Distinct(self.character_of(setup_time, p) for p in self._player_ctx.player_symbols),
+            Distinct(self.believed_character_of(setup_time, p) for p in self._player_ctx.player_symbols),
         )
 
     def constraints(self) -> ExprRef:

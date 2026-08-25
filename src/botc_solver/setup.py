@@ -2,6 +2,8 @@ import abc
 import enum
 from abc import abstractmethod
 
+from botc_solver.context import GameContext
+
 
 class CharacterKind(enum.Enum):
     TOWNSFOLK = "townsfolk"
@@ -50,6 +52,10 @@ class CharacterDescriptor(abc.ABC):
     @abstractmethod
     def kind(self) -> CharacterKind:
         ...
+
+    def eligible_believed_characters(self, game: "GameContext") -> list[Character]:
+        return [self.character()]
+
 
 _base_counts = {
     5: (3, 0, 1, 1),
