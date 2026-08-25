@@ -1,5 +1,6 @@
+import abc
 import enum
-import typing
+from abc import abstractmethod
 
 
 class CharacterKind(enum.Enum):
@@ -9,13 +10,46 @@ class CharacterKind(enum.Enum):
     DEMON = "demon"
 
 
-class Character(typing.Protocol):
-    def name(self) -> str:
-        pass
+class Character(enum.Enum):
+    WASHERWOMAN = "Washerwoman"
+    LIBRARIAN = "Librarian"
+    INVESTIGATOR = "Investigator"
+    CHEF = "Chef"
+    EMPATH = "Empath"
+    FORTUNE_TELLER = "Fortune Teller"
+    UNDERTAKER = "Undertaker"
+    MONK = "Monk"
+    RAVENKEEPER = "Ravenkeeper"
+    VIRGIN = "Virgin"
+    SLAYER = "Slayer"
+    SOLDIER = "Soldier"
+    MAYOR = "Mayor"
 
+    BUTLER = "Butler"
+    SAINT = "Saint"
+    RECLUSE = "Recluse"
+    DRUNK = "Drunk"
+
+    POISONER = "Poisoner"
+    SPY = "Spy"
+    BARON = "Baron"
+    SCARLET_WOMAN = "Scarlet Woman"
+
+    IMP = "Imp"
+
+    def __init__(self, readable_name):
+        super().__init__()
+        self.readable_name = readable_name
+
+
+class CharacterDescriptor(abc.ABC):
+    @abstractmethod
+    def character(self) -> Character:
+        ...
+
+    @abstractmethod
     def kind(self) -> CharacterKind:
-        pass
-
+        ...
 
 _base_counts = {
     5: (3, 0, 1, 1),
