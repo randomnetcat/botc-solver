@@ -63,13 +63,14 @@ class CharacterContext:
                 And(
                     Implies(
                         self.character_of(t, p) == self.symbol_for(descriptor.character()),
-                        In(self.believed_character_of(t, p), [
-                            self.symbol_for(c) for c in descriptor.eligible_believed_characters(self._game)
-                        ])
+                        In(
+                            self.believed_character_of(t, p),
+                            [self.symbol_for(c) for c in descriptor.eligible_believed_characters(self._game)],
+                        ),
                     )
                     for descriptor in self._game.character_descriptors
-                )
-            )
+                ),
+            ),
         )
 
     def _setup_constraint(self):
