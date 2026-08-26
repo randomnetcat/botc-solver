@@ -2,7 +2,10 @@ import abc
 import enum
 from abc import abstractmethod
 
+from z3 import ExprRef, BoolVal
+
 from botc_solver.context import GameConfig
+from botc_solver.game_context import GameContext
 
 
 class CharacterKind(enum.Enum):
@@ -53,6 +56,17 @@ class CharacterDescriptor(abc.ABC):
 
     def eligible_believed_characters(self, game: "GameConfig") -> list[Character]:
         return [self.character()]
+
+    def can_register_as(self, time: ExprRef, character: ExprRef, game_ctx: GameContext) -> ExprRef:
+        from botc_solver.constraints.characters import CharacterContext
+
+        return character == game_ctx[CharacterContext].symbol_for(self.character())
+
+    def adds_droison_to(self, time: ExprRef, player: ExprRef, game_ctx: GameContext) -> ExprRef:
+        return BoolVal(False)
+
+    def ability_survives_death(self) -> bool:
+        return False
 
 
 _base_counts = {
