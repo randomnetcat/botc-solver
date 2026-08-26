@@ -39,6 +39,9 @@ class CharacterContext(GameElement):
     def symbol_for(self, character: Character) -> ExprRef:
         return self._symbol_by_character[character]
 
+    def symbols_for(self, characters: Iterable[Character]) -> list[ExprRef]:
+        return [self.symbol_for(c) for c in characters]
+
     def character_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return self._character_of(time, player)
 
@@ -65,7 +68,7 @@ class CharacterContext(GameElement):
                         self.character_of(t, p) == self.symbol_for(descriptor.character()),
                         In(
                             self.believed_character_of(t, p),
-                            [self.symbol_for(c) for c in descriptor.eligible_believed_characters(self._game)],
+                            self.symbols_for(descriptor.eligible_believed_characters(self._game)),
                         ),
                     )
                     for descriptor in self._game.character_descriptors
