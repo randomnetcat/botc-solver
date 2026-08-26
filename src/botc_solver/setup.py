@@ -2,7 +2,7 @@ import abc
 import enum
 from abc import abstractmethod
 
-from botc_solver.context import GameContext
+from botc_solver.context import GameConfig
 
 
 class CharacterKind(enum.Enum):
@@ -51,7 +51,7 @@ class CharacterDescriptor(abc.ABC):
     @abstractmethod
     def kind(self) -> CharacterKind: ...
 
-    def eligible_believed_characters(self, game: "GameContext") -> list[Character]:
+    def eligible_believed_characters(self, game: "GameConfig") -> list[Character]:
         return [self.character()]
 
 

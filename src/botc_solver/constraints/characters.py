@@ -2,17 +2,17 @@ from z3 import *
 
 from botc_solver.constraints.player import PlayerData
 from botc_solver.constraints.time import TimeContext
-from botc_solver.context import GameContext
+from botc_solver.game_context import GameContext, GameElement
 from botc_solver.setup import CharacterKind, base_character_kind_counts_for, Character
 
 
-class CharacterContext:
-    def __init__(self, game: GameContext, time_ctx: TimeContext, player_ctx: PlayerData):
-        self._game = game
-        self._time_ctx = time_ctx
-        self._player_ctx = player_ctx
+class CharacterContext(GameElement):
+    def __init__(self, context: GameContext):
+        self._game = context.game_config
+        self._time_ctx = context[TimeContext]
+        self._player_ctx = context[PlayerData]
 
-        ordered_characters = list(game.characters)
+        ordered_characters = list(self._game.characters)
         self.CharacterSort, self.character_symbols = EnumSort("Character", ordered_characters)
 
         self._symbol_by_character = {c: s for c, s in zip(ordered_characters, self.character_symbols)}

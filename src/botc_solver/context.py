@@ -1,13 +1,17 @@
+import abc
 import dataclasses
 import enum
 import typing
+import z3
+
 from functools import cached_property
+from z3 import ExprRef
 
 from botc_solver.setup import Character, CharacterDescriptor
 
 
 @dataclasses.dataclass(frozen=True)
-class GameContext:
+class GameConfig:
     num_players: int
     _descriptor_by_character: dict[Character, CharacterDescriptor]
 

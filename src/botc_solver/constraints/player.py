@@ -1,11 +1,11 @@
 from z3 import *
 
-from botc_solver.context import GameContext
+from botc_solver.game_context import GameContext, GameElement
 
 
-class PlayerData:
-    def __init__(self, setup: GameContext):
-        self.players = tuple(range(setup.num_players))
+class PlayerData(GameElement):
+    def __init__(self, context: GameContext):
+        self.players = tuple(range(context.game_config.num_players))
         self.PlayerSort, self.player_symbols = EnumSort("Player", self.players)
         self._symbol_by_player = {p: s for p, s in zip(self.players, self.player_symbols)}
 
