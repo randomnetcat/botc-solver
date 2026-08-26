@@ -13,12 +13,12 @@ class CharacterContext(GameElement):
         self._player_ctx = context[PlayerData]
 
         ordered_characters = list(self._game.characters)
-        self.CharacterSort, self.character_symbols = EnumSort("Character", ordered_characters)
-
+        self.CharacterSort, self.character_symbols = EnumSort("Character", [c.name for c in ordered_characters])
         self._symbol_by_character = {c: s for c, s in zip(ordered_characters, self.character_symbols)}
 
-        self.character_kind_symbols = tuple(k.name for k in CharacterKind)
-        self.CharacterKindSort = EnumSort("CharacterKind", list(self.character_kind_symbols))
+        ordered_kinds = list(CharacterKind)
+        self.CharacterKindSort, self.character_kind_symbols = EnumSort("CharacterKind", [k.name for k in ordered_kinds])
+        self._symbol_by_character_kind = {k: s for k, s in zip(ordered_kinds, self.character_kind_symbols)}
 
         self._character_of = Function(
             "character_of",
@@ -36,11 +36,17 @@ class CharacterContext(GameElement):
 
         self._kind_of_character = Function("kind_of_character", self.CharacterSort, self.CharacterKindSort)
 
-    def symbol_for(self, character: Character) -> ExprRef:
-        return self._symbol_by_character[character]
+    def symbol_for(self, value: Character | CharacterKind) -> ExprRef:
+        if isinstance(value, Character):
+            return self._symbol_by_character[value]
 
-    def symbols_for(self, characters: Iterable[Character]) -> list[ExprRef]:
-        return [self.symbol_for(c) for c in characters]
+        if isinstance(value, CharacterKind):
+            return self._symbol_by_character_kind[value]
+
+        raise TypeError(f"Unexpected value: {value!r}")
+
+    def symbols_for(self, values: Iterable[Character] | Iterable[CharacterKind]) -> list[ExprRef]:
+        return [self.symbol_for(x) for x in values]
 
     def character_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return self._character_of(time, player)
@@ -93,5 +99,11 @@ class CharacterContext(GameElement):
             Distinct(self.believed_character_of(setup_time, p) for p in self._player_ctx.player_symbols),
         )
 
+    def _kind_constraint(self):
+        return ExprRef(
+            self._kind_of_character(self.symbol_for(descriptor.character())) == self.symbol_for(descriptor.kind())
+            for descriptor in self._game.character_descriptors
+        )
+
     def constraints(self) -> ExprRef:
-        return And(self._setup_constraint(), self._player_character_constraint())
+        return And(self._setup_constraint(), self._player_character_constraint(), self._kind_constraint())
