@@ -9,8 +9,7 @@ from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.script import ScriptContext
 from botc_solver.constraints.time import TimeContext
 from botc_solver.game_context import GameContext, GameElement
-from botc_solver.setup import Character
-
+from botc_solver.character import Character
 
 class DroisonEffect(abc.ABC):
     @abc.abstractmethod

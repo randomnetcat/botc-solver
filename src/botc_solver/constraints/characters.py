@@ -4,8 +4,7 @@ from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.script import ScriptContext
 from botc_solver.constraints.time import TimeContext
 from botc_solver.game_context import GameContext, GameElement
-from botc_solver.setup import CharacterKind, base_character_kind_counts_for, Character
-
+from botc_solver.character import CharacterKind, base_character_kind_counts_for, Character
 
 class CharacterContext(GameElement):
     def __init__(self, context: GameContext):
