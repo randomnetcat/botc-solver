@@ -2,9 +2,8 @@ import abc
 import enum
 from abc import abstractmethod
 
-from z3 import ExprRef, BoolVal
+from z3 import ExprRef
 
-from botc_solver.context import GameConfig
 from botc_solver.game_context import GameContext
 
 
@@ -48,19 +47,29 @@ class Character(enum.Enum):
 
 
 class CharacterDescriptor(abc.ABC):
+
+    def __init__(self, game_ctx: GameContext):
+        self._game_ctx = game_ctx
+
     @abstractmethod
     def character(self) -> Character: ...
 
     @abstractmethod
     def kind(self) -> CharacterKind: ...
 
-    def eligible_believed_characters(self, game: "GameConfig") -> list[Character]:
+    def effects_for[T](self, effect_type: type[T]) -> list[T]:
+        if isinstance(self, effect_type):
+            return [self]
+
+        return []
+
+    def eligible_believed_characters(self) -> list[Character]:
         return [self.character()]
 
-    def can_register_as(self, time: ExprRef, character: ExprRef, game_ctx: GameContext) -> ExprRef:
+    def can_register_as(self, time: ExprRef, character: ExprRef) -> ExprRef:
         from botc_solver.constraints.characters import CharacterContext
 
-        return character == game_ctx[CharacterContext].symbol_for(self.character())
+        return character == self._game_ctx[CharacterContext].symbol_for(self.character())
 
     def ability_survives_death(self) -> bool:
         return False

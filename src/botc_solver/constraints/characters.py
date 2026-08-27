@@ -1,6 +1,7 @@
 from z3 import *
 
 from botc_solver.constraints.player import PlayerContext
+from botc_solver.constraints.script import ScriptContext
 from botc_solver.constraints.time import TimeContext
 from botc_solver.game_context import GameContext, GameElement
 from botc_solver.setup import CharacterKind, base_character_kind_counts_for, Character
@@ -9,11 +10,11 @@ from botc_solver.setup import CharacterKind, base_character_kind_counts_for, Cha
 class CharacterContext(GameElement):
     def __init__(self, context: GameContext):
         self._game_ctx = context
-        self._game_config = self._game_ctx.game_config
+        self._script_ctx = context[ScriptContext]
         self._time_ctx = context[TimeContext]
         self._player_ctx = context[PlayerContext]
 
-        ordered_characters = list(self._game_config.characters)
+        ordered_characters = list(self._script_ctx.characters)
         self.CharacterSort, self.character_symbols = EnumSort("Character", [c.name for c in ordered_characters])
         self._symbol_by_character = {c: s for c, s in zip(ordered_characters, self.character_symbols)}
 
@@ -75,17 +76,17 @@ class CharacterContext(GameElement):
                         self.character_of(t, p) == self.symbol_for(descriptor.character()),
                         In(
                             self.believed_character_of(t, p),
-                            self.symbols_for(descriptor.eligible_believed_characters(self._game_config)),
+                            self.symbols_for(descriptor.eligible_believed_characters()),
                         ),
                     )
-                    for descriptor in self._game_config.character_descriptors
+                    for descriptor in self._script_ctx.character_descriptors
                 ),
             ),
         )
 
     def _setup_constraint(self):
         setup_time = self._time_ctx.setup_time()
-        counts = base_character_kind_counts_for(self._game_config.num_players)
+        counts = base_character_kind_counts_for(self._player_ctx.num_players)
 
         # TODO fix simplifying assumptions: no setup modification.
         return And(
@@ -103,7 +104,7 @@ class CharacterContext(GameElement):
     def _kind_constraint(self):
         return ExprRef(
             self._kind_of_character(self.symbol_for(descriptor.character())) == self.symbol_for(descriptor.kind())
-            for descriptor in self._game_config.character_descriptors
+            for descriptor in self._script_ctx.character_descriptors
         )
 
     def constraints(self) -> ExprRef:

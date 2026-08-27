@@ -4,8 +4,10 @@ from botc_solver.game_context import GameContext, GameElement
 
 
 class PlayerContext(GameElement):
-    def __init__(self, context: GameContext):
-        self.players = tuple(range(context.game_config.num_players))
+
+    def __init__(self, context: GameContext, num_players: int):
+        self.num_players = num_players
+        self.players = tuple(range(self.num_players))
         self.PlayerSort, self.player_symbols = EnumSort("Player", self.players)
         self._symbol_by_player = {p: s for p, s in zip(self.players, self.player_symbols)}
 

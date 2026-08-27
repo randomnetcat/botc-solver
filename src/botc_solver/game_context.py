@@ -1,28 +1,27 @@
 import abc
+import itertools
 import typing
 
 import z3
-
-from botc_solver.context import GameConfig
 
 
 class GameElement(abc.ABC):
     @abc.abstractmethod
     def constraints(self) -> z3.ExprRef: ...
 
+    def effects_for[T](self, effect_type: type[T]) -> list[T]:
+        if isinstance(self, effect_type):
+            return [self]
+
+        return []
+
 
 class GameContext:
-    _game_config: GameConfig
     _elements: dict[type, typing.Any]
     _constraints: z3.ExprRef
 
-    def __init__(self, game_config: GameConfig):
-        self._game_config = game_config
+    def __init__(self):
         self._elements = {}
-
-    @property
-    def game_config(self):
-        return self._game_config
 
     def add_element[T: GameElement](self, element_type: type[T], element: T):
         if not issubclass(element_type, GameElement):
@@ -43,15 +42,10 @@ class GameContext:
 
         return element
 
-    def all_effects_for[T](self, base_class: type[T]) -> list[T]:
-        """
-        Search both GameElements and CharacterDescriptors for subclasses of the provided base class. This allows both
-        types of thing to directly affect any subsystem.
-        """
-        return [
-            *(e for t, e in self._elements.items() if issubclass(t, base_class)),
-            *(d for d in self.game_config.character_descriptors if isinstance(d, base_class)),
-        ]
+    def all_effects_for[T](self, effect_class: type[T]) -> list[T]:
+        return list(
+            itertools.chain.from_iterable(element.effects_for(effect_class) for element in self._elements.values())
+        )
 
     def constraints(self) -> z3.ExprRef:
         return self._constraints

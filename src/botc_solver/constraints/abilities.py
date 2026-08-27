@@ -6,6 +6,7 @@ from z3 import *
 from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.life import LifeContext
 from botc_solver.constraints.player import PlayerContext
+from botc_solver.constraints.script import ScriptContext
 from botc_solver.constraints.time import TimeContext
 from botc_solver.game_context import GameContext, GameElement
 from botc_solver.setup import Character
@@ -13,13 +14,13 @@ from botc_solver.setup import Character
 
 class DroisonEffect(abc.ABC):
     @abc.abstractmethod
-    def adds_droison_to(self, time: ExprRef, player: ExprRef, game_ctx: GameContext) -> ExprRef:
-        ...
+    def adds_droison_to(self, time: ExprRef, player: ExprRef) -> ExprRef: ...
 
 
 class AbilityContext(GameElement):
     def __init__(self, game_ctx: GameContext):
         self._game_ctx = game_ctx
+        self._script_ctx = game_ctx[ScriptContext]
         self._time_ctx = game_ctx[TimeContext]
         self._player_ctx = game_ctx[PlayerContext]
         self._character_ctx = game_ctx[CharacterContext]
@@ -33,7 +34,7 @@ class AbilityContext(GameElement):
         self._player_droisoned = Function("player_droisoned", TimeSort, PlayerSort, BoolSort())
 
         self._abilities_surviving_death = self._character_ctx.symbols_for(
-            c.character() for c in self._game_ctx.game_config.character_descriptors if c.ability_survives_death()
+            c.character() for c in self._script_ctx.character_descriptors if c.ability_survives_death()
         )
 
     def player_registered_character_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
@@ -43,7 +44,7 @@ class AbilityContext(GameElement):
         return self._player_droisoned(time, player)
 
     def _ability_survives_death(self, character: Character) -> bool:
-        return self._game_ctx.game_config.character_descriptor_for(character).ability_survives_death()
+        return self._script_ctx.character_descriptor_for(character).ability_survives_death()
 
     def has_believed_ability(self, time: ExprRef, player: ExprRef, character: Character):
         return And(
@@ -71,10 +72,9 @@ class AbilityContext(GameElement):
                     descriptor.can_register_as(
                         time=t,
                         character=self.player_registered_character_at(t, p),
-                        game_ctx=self._game_ctx,
                     ),
                 )
-                for descriptor in self._game_ctx.game_config.character_descriptors
+                for descriptor in self._script_ctx.character_descriptors
             ),
         )
 
@@ -86,10 +86,7 @@ class AbilityContext(GameElement):
         return ForAll(
             [t, p],
             self.player_is_droisoned(time=t, player=p)
-            == Or(
-                effect.adds_droison_to(time=t, player=p, game_ctx=self._game_ctx)
-                for effect in self._game_ctx.all_effects_for(DroisonEffect)
-            ),
+            == Or(effect.adds_droison_to(time=t, player=p) for effect in self._game_ctx.all_effects_for(DroisonEffect)),
         )
 
     def constraints(self) -> ExprRef:
