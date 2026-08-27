@@ -7,7 +7,7 @@ from botc_solver.constraints.time import TimeContext
 from botc_solver.game_context import GameElement, GameContext
 
 
-class LifeAlteringElement(abc.ABC):
+class LifeEffect(abc.ABC):
     @abc.abstractmethod
     def player_killed_at(self, time: ExprRef, player: ExprRef): ...
 
@@ -53,7 +53,7 @@ class LifeContext(GameElement):
         return ForAll(
             [t, p],
             self._is_killed_at(t, p)
-            == Or(element.player_killed_at(t, p) for element in self._game_ctx.all_elements_for(LifeAlteringElement)),
+            == Or(effect.player_killed_at(t, p) for effect in self._game_ctx.all_effects_for(LifeEffect)),
         )
 
     def constraints(self) -> ExprRef:

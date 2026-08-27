@@ -43,8 +43,15 @@ class GameContext:
 
         return element
 
-    def all_elements_for[T](self, base_class: type[T]) -> list[T]:
-        return [e for t, e in self._elements.items() if issubclass(t, base_class)]
+    def all_effects_for[T](self, base_class: type[T]) -> list[T]:
+        """
+        Search both GameElements and CharacterDescriptors for subclasses of the provided base class. This allows both
+        types of thing to directly affect any subsystem.
+        """
+        return [
+            *(e for t, e in self._elements.items() if issubclass(t, base_class)),
+            *(d for d in self.game_config.character_descriptors if isinstance(d, base_class)),
+        ]
 
     def constraints(self) -> z3.ExprRef:
         return self._constraints
