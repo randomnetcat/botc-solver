@@ -62,9 +62,6 @@ class CharacterDescriptor(abc.ABC):
 
         return character == game_ctx[CharacterContext].symbol_for(self.character())
 
-    def adds_droison_to(self, time: ExprRef, player: ExprRef, game_ctx: GameContext) -> ExprRef:
-        return BoolVal(False)
-
     def ability_survives_death(self) -> bool:
         return False
 

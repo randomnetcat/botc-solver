@@ -1,3 +1,4 @@
+import abc
 import typing
 
 from z3 import *
@@ -8,6 +9,12 @@ from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.time import TimeContext
 from botc_solver.game_context import GameContext, GameElement
 from botc_solver.setup import Character
+
+
+class DroisonEffect(abc.ABC):
+    @abc.abstractmethod
+    def adds_droison_to(self, time: ExprRef, player: ExprRef, game_ctx: GameContext) -> ExprRef:
+        ...
 
 
 class AbilityContext(GameElement):
@@ -80,8 +87,8 @@ class AbilityContext(GameElement):
             [t, p],
             self.player_is_droisoned(time=t, player=p)
             == Or(
-                descriptor.adds_droison_to(time=t, player=p, game_ctx=self._game_ctx)
-                for descriptor in self._game_ctx.game_config.character_descriptors
+                effect.adds_droison_to(time=t, player=p, game_ctx=self._game_ctx)
+                for effect in self._game_ctx.all_effects_for(DroisonEffect)
             ),
         )
 
