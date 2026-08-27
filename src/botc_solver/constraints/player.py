@@ -4,7 +4,6 @@ from botc_solver.game_context import GameContext, GameElement
 
 
 class PlayerContext(GameElement):
-
     def __init__(self, context: GameContext, num_players: int):
         self.num_players = num_players
         self.players = tuple(range(self.num_players))

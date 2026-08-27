@@ -3,8 +3,8 @@ import typing
 
 from z3 import *
 
-from botc_solver.character import CharacterDescriptor, Character
-from botc_solver.game_context import GameElement, GameContext
+from botc_solver.character import Character, CharacterDescriptor
+from botc_solver.game_context import GameContext, GameElement
 
 
 class CharacterDescriptorFactory(typing.Protocol):

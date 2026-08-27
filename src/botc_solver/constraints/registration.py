@@ -4,7 +4,7 @@ from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.script import ScriptContext
 from botc_solver.constraints.time import TimeContext
-from botc_solver.game_context import GameElement, GameContext
+from botc_solver.game_context import GameContext, GameElement
 
 
 class RegistrationContext(GameElement):

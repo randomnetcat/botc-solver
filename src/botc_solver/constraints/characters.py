@@ -1,10 +1,10 @@
 from z3 import *
 
+from botc_solver.character import Character, CharacterKind, base_character_kind_counts_for
 from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.script import ScriptContext
 from botc_solver.constraints.time import TimeContext
 from botc_solver.game_context import GameContext, GameElement
-from botc_solver.character import CharacterKind, base_character_kind_counts_for, Character
 
 
 class SetupEffect:

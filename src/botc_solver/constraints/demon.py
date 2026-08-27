@@ -1,7 +1,7 @@
 from z3 import *
 
 from botc_solver.constraints.life import LifeEffect
-from botc_solver.game_context import GameElement, GameContext
+from botc_solver.game_context import GameContext, GameElement
 
 
 class DemonEffect:
