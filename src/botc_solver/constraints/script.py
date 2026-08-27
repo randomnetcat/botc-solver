@@ -1,10 +1,10 @@
 import itertools
 import typing
 
-import z3
+from z3 import *
 
-from botc_solver.game_context import GameElement, GameContext
 from botc_solver.character import CharacterDescriptor, Character
+from botc_solver.game_context import GameElement, GameContext
 
 
 class CharacterDescriptorFactory(typing.Protocol):
@@ -30,5 +30,5 @@ class ScriptContext(GameElement):
     def effects_for[T](self, effect_type: type[T]) -> list[T]:
         return list(itertools.chain.from_iterable(cd.effects_for(effect_type) for cd in self.character_descriptors))
 
-    def constraints(self) -> z3.ExprRef:
-        return z3.ExprRef(True)
+    def constraints(self) -> ExprRef:
+        return And(d.constraints() for d in self.character_descriptors)

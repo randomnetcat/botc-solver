@@ -2,7 +2,7 @@ import abc
 import enum
 from abc import abstractmethod
 
-from z3 import ExprRef
+from z3 import *
 
 from botc_solver.game_context import GameContext
 
@@ -73,6 +73,9 @@ class CharacterDescriptor(abc.ABC):
 
     def ability_survives_death(self) -> bool:
         return False
+
+    def constraints(self) -> ExprRef:
+        return BoolVal(True)
 
 
 _base_counts = {
