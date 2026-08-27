@@ -8,11 +8,12 @@ from botc_solver.setup import CharacterKind, base_character_kind_counts_for, Cha
 
 class CharacterContext(GameElement):
     def __init__(self, context: GameContext):
-        self._game = context.game_config
+        self._game_ctx = context
+        self._game_config = self._game_ctx.game_config
         self._time_ctx = context[TimeContext]
         self._player_ctx = context[PlayerData]
 
-        ordered_characters = list(self._game.characters)
+        ordered_characters = list(self._game_config.characters)
         self.CharacterSort, self.character_symbols = EnumSort("Character", [c.name for c in ordered_characters])
         self._symbol_by_character = {c: s for c, s in zip(ordered_characters, self.character_symbols)}
 
@@ -74,17 +75,17 @@ class CharacterContext(GameElement):
                         self.character_of(t, p) == self.symbol_for(descriptor.character()),
                         In(
                             self.believed_character_of(t, p),
-                            self.symbols_for(descriptor.eligible_believed_characters(self._game)),
+                            self.symbols_for(descriptor.eligible_believed_characters(self._game_config)),
                         ),
                     )
-                    for descriptor in self._game.character_descriptors
+                    for descriptor in self._game_config.character_descriptors
                 ),
             ),
         )
 
     def _setup_constraint(self):
         setup_time = self._time_ctx.setup_time()
-        counts = base_character_kind_counts_for(self._game.num_players)
+        counts = base_character_kind_counts_for(self._game_config.num_players)
 
         # TODO fix simplifying assumptions: no setup modification.
         return And(
@@ -102,7 +103,7 @@ class CharacterContext(GameElement):
     def _kind_constraint(self):
         return ExprRef(
             self._kind_of_character(self.symbol_for(descriptor.character())) == self.symbol_for(descriptor.kind())
-            for descriptor in self._game.character_descriptors
+            for descriptor in self._game_config.character_descriptors
         )
 
     def constraints(self) -> ExprRef:
