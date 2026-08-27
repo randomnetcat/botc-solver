@@ -6,6 +6,18 @@ from botc_solver.constraints.time import TimeContext
 from botc_solver.game_context import GameContext, GameElement
 from botc_solver.character import CharacterKind, base_character_kind_counts_for, Character
 
+
+class SetupEffect:
+    def outsider_count_modification(self) -> ExprRef:
+        """
+        Get the alteration to the outsider count.
+
+        Note that this will always be applied (even if, e.g., this is from a character that is not in play),
+        so the returned expression needs to handle all required checks.
+        """
+        return IntVal(0)
+
+
 class CharacterContext(GameElement):
     def __init__(self, context: GameContext):
         self._game_ctx = context
@@ -83,21 +95,41 @@ class CharacterContext(GameElement):
             ),
         )
 
-    def _setup_constraint(self):
+    def _initially_distinct_constraint(self):
         setup_time = self._time_ctx.setup_time()
-        counts = base_character_kind_counts_for(self._player_ctx.num_players)
 
-        # TODO fix simplifying assumptions: no setup modification.
         return And(
-            And(
-                PbEq(
-                    [(self.character_kind_of(setup_time, p) == kind, 1) for p in self._player_ctx.player_symbols],
-                    counts[kind],
-                )
-                for kind in CharacterKind
-            ),
             Distinct(self.character_of(setup_time, p) for p in self._player_ctx.player_symbols),
             Distinct(self.believed_character_of(setup_time, p) for p in self._player_ctx.player_symbols),
+        )
+
+    def _initial_count_constraint(self):
+        setup_time = self._time_ctx.setup_time()
+        base_counts = base_character_kind_counts_for(self._player_ctx.num_players)
+
+        # TODO allow other kinds of setup modification
+        modifications = {
+            CharacterKind.OUTSIDER: Sum(
+                effect.outsider_count_modification() for effect in self._game_ctx.all_effects_for(SetupEffect)
+            )
+        }
+
+        # We let the number of Townsfolk be whatever is required to make all other constraints work.
+        expected_counts: dict[CharacterKind, ExprRef] = {
+            kind: base_counts[kind] + modifications.get(kind, 0)
+            for kind in CharacterKind
+            if kind != CharacterKind.TOWNSFOLK
+        }
+
+        actual_counts: dict[CharacterKind, ExprRef] = {
+            kind: Sum(If(self.character_kind_of(setup_time, p) == kind, 1, 0) for p in self._player_ctx.player_symbols)
+            for kind in CharacterKind
+        }
+
+        return And(
+            actual_counts[kind] == If(expected_counts[kind] >= IntVal(0), expected_counts[kind], 0)
+            for kind in CharacterKind
+            if kind != CharacterKind.TOWNSFOLK
         )
 
     def _kind_constraint(self):
@@ -107,4 +139,9 @@ class CharacterContext(GameElement):
         )
 
     def constraints(self) -> ExprRef:
-        return And(self._setup_constraint(), self._player_character_constraint(), self._kind_constraint())
+        return And(
+            self._initially_distinct_constraint(),
+            self._initial_count_constraint(),
+            self._player_character_constraint(),
+            self._kind_constraint(),
+        )
