@@ -33,10 +33,6 @@ class AbilityContext(GameElement):
         self._character_registers_as = Function("character_registers_as", TimeSort, PlayerSort, CharacterSort)
         self._player_droisoned = Function("player_droisoned", TimeSort, PlayerSort, BoolSort())
 
-        self._abilities_surviving_death = self._character_ctx.symbols_for(
-            c.character() for c in self._script_ctx.character_descriptors if c.ability_survives_death()
-        )
-
     def player_registered_character_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return self._character_registers_as(time, player)
 
