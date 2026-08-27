@@ -36,6 +36,9 @@ class GameContext:
         self._elements[element_type] = element
         self._constraints = z3.And(self._constraints, element.constraints())
 
+    def make_element[T: GameElement](self, element_type: type[T], **kwargs):
+        return self.add_element(element_type, element_type(game_ctx=self, **kwargs))
+
     def __getitem__[T: GameElement](self, element_type: type[T]) -> T:
         element = self._elements[element_type]
         assert isinstance(element, element_type)
