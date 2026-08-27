@@ -68,6 +68,12 @@ class CharacterDescriptor(abc.ABC):
     def ability_survives_death(self) -> bool:
         return False
 
+    def attempted_demon_kill_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
+        return BoolVal(False)
+
+    def player_safe_from_demon_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
+        return BoolVal(False)
+
 
 _base_counts = {
     5: (3, 0, 1, 1),
