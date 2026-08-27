@@ -1,15 +1,14 @@
 import abc
-import typing
 
 from z3 import *
 
+from botc_solver.character import Character
 from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.life import LifeContext
 from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.script import ScriptContext
 from botc_solver.constraints.time import TimeContext
 from botc_solver.game_context import GameContext, GameElement
-from botc_solver.character import Character
 
 
 class DroisonEffect(abc.ABC):
@@ -26,15 +25,9 @@ class AbilityContext(GameElement):
         self._character_ctx = game_ctx[CharacterContext]
         self._life_ctx = game_ctx[LifeContext]
 
-        TimeSort = self._time_ctx.TimeSort
-        PlayerSort = self._player_ctx.PlayerSort
-        CharacterSort = self._character_ctx.CharacterSort
-
-        self._character_registers_as = Function("character_registers_as", TimeSort, PlayerSort, CharacterSort)
-        self._player_droisoned = Function("player_droisoned", TimeSort, PlayerSort, BoolSort())
-
-    def player_registered_character_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
-        return self._character_registers_as(time, player)
+        self._player_droisoned = Function(
+            "player_droisoned", self._time_ctx.TimeSort, self._player_ctx.PlayerSort, BoolSort()
+        )
 
     def player_is_droisoned(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return self._player_droisoned(time, player)
@@ -55,25 +48,6 @@ class AbilityContext(GameElement):
             Or(self._life_ctx.is_alive_at(time, player), self._ability_survives_death(character)),
         )
 
-    def _registration_constraints(self):
-        t = Const("t", self._time_ctx.TimeSort)
-        p = Const("p", self._player_ctx.PlayerSort)
-
-        return ForAll(
-            [t, p],
-            And(
-                # TODO fix simplifying assumption: a character cannot cause a different player to misregister
-                Implies(
-                    self._character_ctx.character_of(t, p) == self._character_ctx.symbol_for(descriptor.character()),
-                    descriptor.can_register_as(
-                        time=t,
-                        character=self.player_registered_character_at(t, p),
-                    ),
-                )
-                for descriptor in self._script_ctx.character_descriptors
-            ),
-        )
-
     def _droison_constraint(self):
         t = Const("t", self._time_ctx.TimeSort)
         p = Const("p", self._player_ctx.PlayerSort)
@@ -86,7 +60,4 @@ class AbilityContext(GameElement):
         )
 
     def constraints(self) -> ExprRef:
-        return And(
-            self._registration_constraints(),
-            self._droison_constraint(),
-        )
+        return self._droison_constraint()
