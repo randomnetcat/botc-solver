@@ -40,5 +40,8 @@ class GameContext:
 
         return element
 
+    def all_elements_for[T](self, base_class: type[T]) -> list[T]:
+        return [e for t, e in self._elements.items() if issubclass(t, base_class)]
+
     def constraints(self) -> z3.ExprRef:
         return self._constraints
