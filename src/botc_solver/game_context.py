@@ -22,6 +22,7 @@ class GameContext:
 
     def __init__(self):
         self._elements = {}
+        self._constraints = z3.BoolVal(True)
 
     def add_element[T: GameElement](self, element_type: type[T], element: T):
         if not issubclass(element_type, GameElement):

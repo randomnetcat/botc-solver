@@ -85,9 +85,9 @@ class CharacterContext(GameElement):
                 And(
                     Implies(
                         self.character_of(t, p) == self.symbol_for(descriptor.character()),
-                        In(
-                            self.believed_character_of(t, p),
-                            self.symbols_for(descriptor.eligible_believed_characters()),
+                        Or(
+                            self.believed_character_of(t, p) == candidate
+                            for candidate in self.symbols_for(descriptor.eligible_believed_characters())
                         ),
                     )
                     for descriptor in self._script_ctx.character_descriptors
@@ -122,7 +122,10 @@ class CharacterContext(GameElement):
         }
 
         actual_counts: dict[CharacterKind, ExprRef] = {
-            kind: Sum(If(self.character_kind_of(setup_time, p) == kind, 1, 0) for p in self._player_ctx.player_symbols)
+            kind: Sum(
+                If(self.character_kind_of(setup_time, p) == self.symbol_for(kind), 1, 0)
+                for p in self._player_ctx.player_symbols
+            )
             for kind in CharacterKind
         }
 
@@ -132,8 +135,8 @@ class CharacterContext(GameElement):
             if kind != CharacterKind.TOWNSFOLK
         )
 
-    def _kind_constraint(self):
-        return ExprRef(
+    def _kind_constraint(self) -> ExprRef:
+        return And(
             self._kind_of_character(self.symbol_for(descriptor.character())) == self.symbol_for(descriptor.kind())
             for descriptor in self._script_ctx.character_descriptors
         )

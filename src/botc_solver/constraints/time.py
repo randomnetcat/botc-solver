@@ -1,6 +1,6 @@
 from z3 import *
 
-from botc_solver.game_context import GameElement
+from botc_solver.game_context import GameContext, GameElement
 
 
 class TimeContext(GameElement):
@@ -23,3 +23,6 @@ class TimeContext(GameElement):
             raise ValueError(f"day must be at least 1: {day}")
 
         return day * self.night_steps + (day - 1) * self.day_steps
+
+    def constraints(self) -> ExprRef:
+        return BoolVal(True)

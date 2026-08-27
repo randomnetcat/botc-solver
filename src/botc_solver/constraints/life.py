@@ -20,7 +20,7 @@ class LifeContext(GameElement):
 
         self._is_alive = Function("player_is_alive", self._time_ctx.TimeSort, self._player_ctx.PlayerSort, BoolSort())
         self._is_killed_at = Function(
-            "player_is_alive", self._time_ctx.TimeSort, self._player_ctx.PlayerSort, BoolSort()
+            "player_killed_at", self._time_ctx.TimeSort, self._player_ctx.PlayerSort, BoolSort()
         )
 
     def is_alive_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
