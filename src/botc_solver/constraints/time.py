@@ -4,7 +4,7 @@ from botc_solver.game_context import GameElement
 
 
 class TimeContext(GameElement):
-    def __init__(self, night_steps: int, day_steps: int):
+    def __init__(self, game_ctx: GameContext, night_steps: int, day_steps: int):
         self.TimeSort = IntSort()
         self.night_steps = night_steps
         self.day_steps = day_steps

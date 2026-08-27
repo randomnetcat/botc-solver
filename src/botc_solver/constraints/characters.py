@@ -19,11 +19,11 @@ class SetupEffect:
 
 
 class CharacterContext(GameElement):
-    def __init__(self, context: GameContext):
-        self._game_ctx = context
-        self._script_ctx = context[ScriptContext]
-        self._time_ctx = context[TimeContext]
-        self._player_ctx = context[PlayerContext]
+    def __init__(self, game_ctx: GameContext):
+        self._game_ctx = game_ctx
+        self._script_ctx = game_ctx[ScriptContext]
+        self._time_ctx = game_ctx[TimeContext]
+        self._player_ctx = game_ctx[PlayerContext]
 
         ordered_characters = list(self._script_ctx.characters)
         self.CharacterSort, self.character_symbols = EnumSort("Character", [c.name for c in ordered_characters])
