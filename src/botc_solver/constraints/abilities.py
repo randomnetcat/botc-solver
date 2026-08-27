@@ -11,6 +11,7 @@ from botc_solver.constraints.time import TimeContext
 from botc_solver.game_context import GameContext, GameElement
 from botc_solver.character import Character
 
+
 class DroisonEffect(abc.ABC):
     @abc.abstractmethod
     def adds_droison_to(self, time: ExprRef, player: ExprRef) -> ExprRef: ...

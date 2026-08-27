@@ -6,6 +6,7 @@ import z3
 from botc_solver.game_context import GameElement, GameContext
 from botc_solver.character import CharacterDescriptor, Character
 
+
 class CharacterDescriptorFactory(typing.Protocol):
     def __call__(self, game_ctx: GameContext) -> CharacterDescriptor: ...
 
