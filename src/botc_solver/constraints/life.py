@@ -2,7 +2,7 @@ import abc
 
 from z3 import *
 
-from botc_solver.constraints.player import PlayerData
+from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.time import TimeContext
 from botc_solver.game_context import GameElement, GameContext
 
@@ -15,7 +15,7 @@ class LifeAlteringElement(abc.ABC):
 class LifeContext(GameElement):
     def __init__(self, game_ctx: GameContext):
         self._game_ctx = game_ctx
-        self._player_ctx = game_ctx[PlayerData]
+        self._player_ctx = game_ctx[PlayerContext]
         self._time_ctx = game_ctx[TimeContext]
 
         self._is_alive = Function("player_is_alive", self._time_ctx.TimeSort, self._player_ctx.PlayerSort, BoolSort())

@@ -4,7 +4,7 @@ from z3 import *
 
 from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.life import LifeContext
-from botc_solver.constraints.player import PlayerData
+from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.time import TimeContext
 from botc_solver.game_context import GameContext, GameElement
 from botc_solver.setup import Character
@@ -14,7 +14,7 @@ class AbilityContext(GameElement):
     def __init__(self, game_ctx: GameContext):
         self._game_ctx = game_ctx
         self._time_ctx = game_ctx[TimeContext]
-        self._player_ctx = game_ctx[PlayerData]
+        self._player_ctx = game_ctx[PlayerContext]
         self._character_ctx = game_ctx[CharacterContext]
         self._life_ctx = game_ctx[LifeContext]
 
