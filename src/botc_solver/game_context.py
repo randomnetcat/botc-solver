@@ -25,6 +25,9 @@ class GameContext:
         return self._game_config
 
     def add_element[T: GameElement](self, element_type: type[T], element: T):
+        if not issubclass(element_type, GameElement):
+            raise ValueError(f"Expected element type to be a subclass of GameElement, but got: {element_type.__name__}")
+
         if not isinstance(element, element_type):
             raise ValueError(f"Expected element to be {element_type.__name__}, but got: {element!r}")
 
@@ -34,7 +37,7 @@ class GameContext:
         self._elements[element_type] = element
         self._constraints = z3.And(self._constraints, element.constraints())
 
-    def __getitem__[T](self, element_type: type[T]) -> T:
+    def __getitem__[T: GameElement](self, element_type: type[T]) -> T:
         element = self._elements[element_type]
         assert isinstance(element, element_type)
 
