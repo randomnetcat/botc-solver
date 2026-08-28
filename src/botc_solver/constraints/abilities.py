@@ -30,7 +30,9 @@ class AbilityContext(GameElement):
         )
 
     def player_is_droisoned(self, time: ExprRef, player: ExprRef) -> ExprRef:
-        return self._player_droisoned(time, player)
+        return Or(
+            effect.adds_droison_to(time=time, player=player) for effect in self._game_ctx.all_effects_for(DroisonEffect)
+        )
 
     def _ability_survives_death(self, character: Character) -> bool:
         return self._script_ctx.character_descriptor_for(character).ability_survives_death()
@@ -48,16 +50,5 @@ class AbilityContext(GameElement):
             Or(self._life_ctx.is_alive_at(time, player), self._ability_survives_death(character)),
         )
 
-    def _droison_constraint(self):
-        t = Const("t", self._time_ctx.TimeSort)
-        p = Const("p", self._player_ctx.PlayerSort)
-
-        # We don't want to have to re-add these conditions to the graph every time, so we use a Z3 function as an alias.
-        return ForAll(
-            [t, p],
-            self.player_is_droisoned(time=t, player=p)
-            == Or(effect.adds_droison_to(time=t, player=p) for effect in self._game_ctx.all_effects_for(DroisonEffect)),
-        )
-
     def constraints(self) -> ExprRef:
-        return self._droison_constraint()
+        return BoolRef(True)
