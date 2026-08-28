@@ -46,15 +46,29 @@ class Character(enum.Enum):
         self.readable_name = readable_name
 
 
-class CharacterDescriptor(abc.ABC):
-    def __init__(self, game_ctx: GameContext):
-        self._game_ctx = game_ctx
-
+class CharacterHeader(abc.ABC):
     @abstractmethod
     def character(self) -> Character: ...
 
     @abstractmethod
     def kind(self) -> CharacterKind: ...
+
+    @abstractmethod
+    def descriptor(self, game_ctx: GameContext) -> "CharacterDescriptor": ...
+
+
+class CharacterDescriptor(abc.ABC):
+    def __init__(self, game_ctx: GameContext):
+        self._game_ctx = game_ctx
+
+    @abstractmethod
+    def header(self) -> CharacterHeader: ...
+
+    def character(self) -> Character:
+        return self.header().character()
+
+    def kind(self):
+        return self.header().kind()
 
     def effects_for[T](self, effect_type: type[T]) -> list[T]:
         if isinstance(self, effect_type):

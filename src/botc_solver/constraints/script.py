@@ -5,50 +5,39 @@ import typing
 
 from z3 import *
 
-from botc_solver.character import Character, CharacterDescriptor
+from botc_solver.character import Character, CharacterDescriptor, CharacterHeader
 from botc_solver.game_context import GameContext, GameElement
-
-
-class CharacterDescriptorFactory(typing.Protocol):
-    def __call__(self, game_ctx: GameContext) -> CharacterDescriptor: ...
 
 
 @dataclasses.dataclass(frozen=True)
 class _LateInitState:
     character_descriptors: tuple[CharacterDescriptor, ...]
     descriptor_by_character: dict[Character, CharacterDescriptor]
-    characters: frozenset[Character]
-
-    def __post_init__(self):
-        if len(self.characters) != len(self.character_descriptors):
-            raise ValueError(
-                f"Duplicate characters produced. "
-                f"descriptors={self.character_descriptors!r}, "
-                f"characters={self.characters!r}"
-            )
 
 
 class ScriptContext(GameElement):
-    def __init__(self, game_ctx: GameContext, descriptor_fns: list[CharacterDescriptorFactory]):
+    def __init__(self, game_ctx: GameContext, headers: list[CharacterHeader]):
         self._game_ctx = game_ctx
-        self._descriptor_fns = list(descriptor_fns)
+        self._headers = list(headers)
+        self._header_by_character = {h.character(): h for h in self._headers}
+        self._characters = frozenset(self._header_by_character.keys())
+
+        if len(self._characters) != len(self._headers):
+            raise ValueError(f"Duplicate characters produced. headers={self._headers!r}characters={self._characters!r}")
 
     @functools.cached_property
     def _late_state(self):
         # CharacterDescriptors can only be constructed once we have access to everything in GameContext, so we have
         # to cache them on first use rather than computing them in __init__.
-        character_descriptors = tuple(f(game_ctx=self._game_ctx) for f in self._descriptor_fns)
-        descriptor_by_character = {d.character(): d for d in character_descriptors}
-        characters = frozenset(descriptor_by_character.keys())
+        descriptor_by_character = {k: h.descriptor(self._game_ctx) for k, h in self._header_by_character.items()}
 
         return _LateInitState(
-            character_descriptors=character_descriptors,
             descriptor_by_character=descriptor_by_character,
-            characters=characters,
+            character_descriptors=tuple(descriptor_by_character.values()),
         )
 
     def characters(self) -> frozenset[Character]:
-        return self._late_state.characters
+        return self._characters
 
     def character_descriptors(self) -> tuple[CharacterDescriptor, ...]:
         return self._late_state.character_descriptors
