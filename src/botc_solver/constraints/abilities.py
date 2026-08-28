@@ -51,4 +51,4 @@ class AbilityContext(GameElement):
         )
 
     def constraints(self) -> ExprRef:
-        return BoolRef(True)
+        return BoolVal(True)
