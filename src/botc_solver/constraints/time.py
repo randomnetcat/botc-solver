@@ -46,15 +46,22 @@ class TimeContext(GameElement):
 
         all_effects = game_ctx.all_effects_for(NightEffect)
 
+        # We sort by priority, then by character, so that two characters with the same priority will be give na
+        # consistent order (regardless of the order they appear in the script).
+
         self._first_night_steps = [
             NightStep(effect.character(), i)
-            for effect in sorted(all_effects, key=lambda effect: effect.night_priority(first_night=True))
+            for effect in sorted(
+                all_effects, key=lambda effect: (effect.night_priority(first_night=True), effect.character())
+            )
             for i in range(effect.night_steps())
         ]
 
         self._later_night_steps = [
             NightStep(effect.character(), i)
-            for effect in sorted(all_effects, key=lambda effect: effect.night_priority(first_night=False))
+            for effect in sorted(
+                all_effects, key=lambda effect: (effect.night_priority(first_night=False), effect.character())
+            )
             for i in range(effect.night_steps())
         ]
 
