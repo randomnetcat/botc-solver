@@ -39,6 +39,6 @@ class RegistrationContext(GameElement):
                         character=self.player_registered_character_at(t, p),
                     ),
                 )
-                for descriptor in self._script_ctx.character_descriptors
+                for descriptor in self._script_ctx.character_descriptors()
             ),
         )

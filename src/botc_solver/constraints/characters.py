@@ -25,7 +25,7 @@ class CharacterContext(GameElement):
         self._time_ctx = game_ctx[TimeContext]
         self._player_ctx = game_ctx[PlayerContext]
 
-        ordered_characters = list(self._script_ctx.characters)
+        ordered_characters = list(self._script_ctx.characters())
         self.CharacterSort, self.character_symbols = EnumSort("Character", [c.name for c in ordered_characters])
         self._symbol_by_character = {c: s for c, s in zip(ordered_characters, self.character_symbols)}
 
@@ -90,7 +90,7 @@ class CharacterContext(GameElement):
                             for candidate in self.symbols_for(descriptor.eligible_believed_characters())
                         ),
                     )
-                    for descriptor in self._script_ctx.character_descriptors
+                    for descriptor in self._script_ctx.character_descriptors()
                 ),
             ),
         )
@@ -138,7 +138,7 @@ class CharacterContext(GameElement):
     def _kind_constraint(self) -> ExprRef:
         return And(
             self._kind_of_character(self.symbol_for(descriptor.character())) == self.symbol_for(descriptor.kind())
-            for descriptor in self._script_ctx.character_descriptors
+            for descriptor in self._script_ctx.character_descriptors()
         )
 
     def constraints(self) -> ExprRef:
