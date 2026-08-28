@@ -166,6 +166,9 @@ class TimeContext(GameElement):
             ),
         )
 
+    def is_first_night(self, time: ExprRef):
+        return And(time >= self.night_start(1), time < self.day_start(1))
+
     def is_time_for_night_step(self, time: ExprRef, step: NightStep):
         first_night_index = self._first_night_steps.index(step)
         later_night_index = self._later_night_steps.index(step)
