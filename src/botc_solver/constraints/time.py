@@ -1,6 +1,7 @@
-# ty: ignore[unsupported-operator, unresolved-attribute]
+# ty: ignore[unsupported-operator]
 import abc
 import dataclasses
+from functools import cached_property
 
 from z3 import *
 
@@ -40,16 +41,37 @@ def _make_block_sort() -> DatatypeSortRef:
     return result.create()
 
 
+@dataclasses.dataclass(frozen=True)
+class _LateState:
+    first_night_steps: list[NightStep]
+    later_night_steps: list[NightStep]
+
+    first_night_length: int
+    later_night_length: int
+    day_length: int
+
+
 class TimeContext(GameElement):
     def __init__(self, game_ctx: GameContext):
-        self.TimeSort = IntSort()
+        self._game_ctx = game_ctx
+        self._player_ctx = self._game_ctx[PlayerContext]
 
-        all_effects = game_ctx.all_effects_for(NightEffect)
+        self.TimeSort = IntSort()
+        self.TimeBlockSort: Any = _make_block_sort()
+
+        self._setup_time = IntVal(-1)
+        self._n1_start_time = IntVal(0)
+
+    @cached_property
+    def _late_state(self):
+        # We can only compute this once we have access to all Characters, which means it needs to be done after the
+        # context is finalized.
+        all_effects = self._game_ctx.all_effects_for(NightEffect)
 
         # We sort by priority, then by character, so that two characters with the same priority will be give na
         # consistent order (regardless of the order they appear in the script).
 
-        self._first_night_steps = [
+        first_night_steps = [
             NightStep(effect.character(), i)
             for effect in sorted(
                 all_effects, key=lambda effect: (effect.night_priority(first_night=True), effect.character())
@@ -57,7 +79,7 @@ class TimeContext(GameElement):
             for i in range(effect.night_steps())
         ]
 
-        self._later_night_steps = [
+        later_night_steps = [
             NightStep(effect.character(), i)
             for effect in sorted(
                 all_effects, key=lambda effect: (effect.night_priority(first_night=False), effect.character())
@@ -65,49 +87,14 @@ class TimeContext(GameElement):
             for i in range(effect.night_steps())
         ]
 
-        # We always include one extra step to allow end-of-night effects to have a clean place to end.
-        self._first_night_length = len(self._first_night_steps) + 1
-        self._later_night_length = len(self._later_night_steps) + 1
-
-        # TODO eh this is probably enough for now.
-        self.day_length = game_ctx[PlayerContext].num_players * 2 + 1
-
-        self._setup_time = IntVal(-1)
-        self._n1_start_time = IntVal(0)
-
-        self._night_start_time = RecFunction("night_start_time", IntSort(), self.TimeSort)
-        self._day_start_time = RecFunction("day_start_time", IntSort(), self.TimeSort)
-
-        self.TimeBlockSort: Any = _make_block_sort()
-
-        n = Int("n")
-
-        RecAddDefinition(
-            self._night_start_time,
-            [n],
-            If(
-                n < 1,
-                self._setup_time,
-                If(
-                    n == 1,
-                    self._n1_start_time,
-                    self._day_start_time(n - 1) + IntVal(self.day_length),
-                ),
-            ),
-        )
-
-        RecAddDefinition(
-            self._day_start_time,
-            [n],
-            If(
-                n < 1,
-                self._setup_time,
-                If(
-                    n == 1,
-                    self._night_start_time(1) + self._first_night_length,
-                    self._night_start_time(n) + self._later_night_length,
-                ),
-            ),
+        return _LateState(
+            first_night_steps=first_night_steps,
+            later_night_steps=later_night_steps,
+            # We always include one extra step to allow end-of-night effects to have a clean place to end.
+            first_night_length=len(first_night_steps) + 1,
+            later_night_length=len(later_night_steps) + 1,
+            # TODO eh this is probably enough for now.
+            day_length=self._player_ctx.num_players * 2 + 1,
         )
 
     def setup_time(self) -> ExprRef:
@@ -121,9 +108,9 @@ class TimeContext(GameElement):
                 night == 1,
                 self._n1_start_time,
                 self._n1_start_time
-                + self._first_night_length
-                + (night - 1) * self.day_length
-                + (night - 2) * self._later_night_length,
+                + self._late_state.first_night_length
+                + (night - 1) * self._late_state.day_length
+                + (night - 2) * self._late_state.later_night_length,
             ),
         )
 
@@ -133,13 +120,13 @@ class TimeContext(GameElement):
             self.setup_time(),
             If(
                 day == 1,
-                self.night_start(night=day) + self._first_night_length,
-                self.night_start(night=day) + self._later_night_length,
+                self.night_start(night=day) + self._late_state.first_night_length,
+                self.night_start(night=day) + self._late_state.later_night_length,
             ),
         )
 
     def time_block_for(self, time: ExprRef) -> ExprRef:
-        full_later_day_length = self._later_night_length + self.day_length
+        full_later_day_length = self._late_state.later_night_length + self._late_state.day_length
         offset_from_n2 = time - self.night_start(2)
 
         return If(
@@ -152,7 +139,7 @@ class TimeContext(GameElement):
                     time < self.night_start(2),
                     self.TimeBlockSort.day(1),
                     If(
-                        offset_from_n2 % full_later_day_length < self._later_night_length,
+                        offset_from_n2 % full_later_day_length < self._late_state.later_night_length,
                         self.TimeBlockSort.night(2 + offset_from_n2 / full_later_day_length),
                         self.TimeBlockSort.day(2 + offset_from_n2 / full_later_day_length),
                     ),
@@ -177,8 +164,8 @@ class TimeContext(GameElement):
         return And(time >= self.night_start(1), time < self.day_start(1))
 
     def is_time_for_night_step(self, time: ExprRef, step: NightStep):
-        first_night_index = self._first_night_steps.index(step)
-        later_night_index = self._later_night_steps.index(step)
+        first_night_index = self._late_state.first_night_steps.index(step)
+        later_night_index = self._late_state.later_night_steps.index(step)
 
         n = Int("n")
 
