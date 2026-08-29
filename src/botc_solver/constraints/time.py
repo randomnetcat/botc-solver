@@ -15,10 +15,9 @@ class NightEffect(abc.ABC):
     @abc.abstractmethod
     def character(self) -> Character: ...
 
-    @abc.abstractmethod
     def night_steps(self) -> int:
         """How many separate (sequential) steps occur in the night."""
-        ...
+        return 1
 
     @abc.abstractmethod
     def night_priority(self, *, first_night: bool) -> int:
