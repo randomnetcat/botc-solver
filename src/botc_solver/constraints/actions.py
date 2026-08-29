@@ -81,7 +81,7 @@ class ActionContext(GameElement):
         self._player_selection = Function("player_selection", TimeSort, PlayerSort, self.SelectionSort)
         self._player_read = Function("player_read", TimeSort, PlayerSort, self.ReadSort)
 
-    def player_selection(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def player_read(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return If(
             time < self._time_ctx.current_time(),
             _single_value_from(
@@ -97,7 +97,7 @@ class ActionContext(GameElement):
             self.ReadSort.no_read,
         )
 
-    def player_read(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def player_selection(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return If(
             time < self._time_ctx.current_time(),
             _single_value_from(
