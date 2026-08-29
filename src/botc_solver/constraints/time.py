@@ -74,7 +74,7 @@ class TimeContext(GameElement):
         first_night_steps = [
             NightStep(effect.character(), i)
             for effect in sorted(
-                all_effects, key=lambda effect: (effect.night_priority(first_night=True), effect.character())
+                all_effects, key=lambda effect: (effect.night_priority(first_night=True), effect.character().name)
             )
             for i in range(effect.night_steps())
         ]
@@ -82,7 +82,7 @@ class TimeContext(GameElement):
         later_night_steps = [
             NightStep(effect.character(), i)
             for effect in sorted(
-                all_effects, key=lambda effect: (effect.night_priority(first_night=False), effect.character())
+                all_effects, key=lambda effect: (effect.night_priority(first_night=False), effect.character().name)
             )
             for i in range(effect.night_steps())
         ]
