@@ -167,11 +167,15 @@ class TimeContext(GameElement):
         first_night_index = self._late_state.first_night_steps.index(step)
         later_night_index = self._late_state.later_night_steps.index(step)
 
-        n = Int("n")
+        time_block = self.time_block_for(time)
 
         return Or(
             time == self.night_start(1) + IntVal(first_night_index),
-            Exists([n], And(n > 1, time == self.night_start(n) + IntVal(later_night_index))),
+            And(
+                time >= self.night_start(2),
+                self.TimeBlockSort.is_night(time_block),
+                (time == (self.night_start(self.TimeBlockSort.night_number(time_block)) + later_night_index)),
+            ),
         )
 
     def constraints(self) -> ExprRef:
