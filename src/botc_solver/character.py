@@ -46,6 +46,23 @@ class Character(enum.Enum):
         self.readable_name = readable_name
 
 
+class Alignment(enum.Enum):
+    GOOD = "good"
+    EVIL = "evil"
+
+
+_alignment_by_kind = {
+    CharacterKind.TOWNSFOLK: Alignment.GOOD,
+    CharacterKind.OUTSIDER: Alignment.GOOD,
+    CharacterKind.MINION: Alignment.EVIL,
+    CharacterKind.DEMON: Alignment.EVIL,
+}
+
+
+def character_kind_alignment(kind: CharacterKind):
+    return _alignment_by_kind[kind]
+
+
 class CharacterHeader(abc.ABC):
     @abstractmethod
     def character(self) -> Character: ...
@@ -83,6 +100,11 @@ class CharacterDescriptor(abc.ABC):
         from botc_solver.constraints.characters import CharacterContext
 
         return character == self._game_ctx[CharacterContext].symbol_for(self.character())
+
+    def can_alignment_register_as(self, time: ExprRef, alignment: ExprRef) -> ExprRef:
+        from botc_solver.constraints.alignment import AlignmentContext
+
+        return alignment == self._game_ctx[AlignmentContext].symbol_for(character_kind_alignment(self.kind()))
 
     def ability_survives_death(self) -> bool:
         return False

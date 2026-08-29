@@ -1,5 +1,7 @@
 from z3 import *
 
+from botc_solver.character import Alignment
+from botc_solver.constraints.alignment import AlignmentContext
 from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.script import ScriptContext
@@ -13,6 +15,7 @@ class RegistrationContext(GameElement):
         self._time_ctx = game_ctx[TimeContext]
         self._player_ctx = game_ctx[PlayerContext]
         self._character_ctx = game_ctx[CharacterContext]
+        self._alignment_ctx = game_ctx[AlignmentContext]
 
         self._character_registers_as = Function(
             "character_registers_as",
@@ -21,8 +24,21 @@ class RegistrationContext(GameElement):
             self._character_ctx.CharacterSort,
         )
 
+        self._alignment_registers_as = Function(
+            "alignment_registers_as",
+            self._time_ctx.TimeSort,
+            self._player_ctx.PlayerSort,
+            self._alignment_ctx.AlignmentSort,
+        )
+
     def player_registered_character_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return self._character_registers_as(time, player)
+
+    def player_registered_alignment_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
+        return self._alignment_registers_as(time, player)
+
+    def player_registers_evil_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
+        return self.player_registered_alignment_at(time, player) == self._alignment_ctx.symbol_for(Alignment.EVIL)
 
     def constraints(self) -> ExprRef:
         t = Const("t", self._time_ctx.TimeSort)
@@ -34,9 +50,14 @@ class RegistrationContext(GameElement):
                 # TODO fix simplifying assumption: a character cannot cause a different player to misregister
                 Implies(
                     self._character_ctx.character_of(t, p) == self._character_ctx.symbol_for(descriptor.character()),
-                    descriptor.can_register_as(
-                        time=t,
-                        character=self.player_registered_character_at(t, p),
+                    And(
+                        descriptor.can_register_as(
+                            time=t,
+                            character=self.player_registered_character_at(t, p),
+                        ),
+                        descriptor.can_alignment_register_as(
+                            time=t, alignment=self.player_registered_alignment_at(t, p)
+                        ),
                     ),
                 )
                 for descriptor in self._script_ctx.character_descriptors()
