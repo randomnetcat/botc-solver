@@ -63,4 +63,4 @@ class GameContext:
         if not self._sealed:
             raise RuntimeError("Cannot get constraints before the context has been sealed")
 
-        return z3.And(element.constraints() for element in self._elements.values())
+        return z3.And([element.constraints() for element in self._elements.values()])
