@@ -1,8 +1,12 @@
+import abc
 import typing
 
 from z3 import *
 
 from botc_solver.character import Character, CharacterDescriptor, CharacterHeader, CharacterKind
+from botc_solver.constraints.abilities import AbilityContext
+from botc_solver.constraints.actions import ActionContext, ActionEffect
+from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.time import NightEffect, NightStep, TimeContext
 from botc_solver.game_context import GameContext
 
@@ -42,3 +46,98 @@ class NightCharacterDescriptorMixin(CharacterDescriptor, NightEffect):
         return self._game_ctx[TimeContext].is_time_for_night_step(
             time, NightStep(character=self.character(), index=step)
         )
+
+
+class CommonInfoCharacterDescriptor(NightCharacterDescriptorMixin, CommonDescriptor, ActionEffect, abc.ABC):
+    def __init__(self, header: CharacterHeader, game_ctx: GameContext, raw_read_sort: SortRef):
+        super().__init__(header=header, game_ctx=game_ctx)
+        self._RawReadSort: Any = raw_read_sort
+
+        self._time_ctx = game_ctx[TimeContext]
+        self._player_ctx = game_ctx[PlayerContext]
+        self._ability_ctx = game_ctx[AbilityContext]
+        self._action_ctx = game_ctx[ActionContext]
+
+        self._fake_read = Function(
+            f"night_info_fake_read_{header.character().name}",
+            self._time_ctx.TimeSort,
+            self._player_ctx.PlayerSort,
+            self._RawReadSort,
+        )
+
+        self._real_read = Function(
+            f"night_info_real_read_{header.character().name}",
+            self._time_ctx.TimeSort,
+            self._player_ctx.PlayerSort,
+            self._RawReadSort,
+        )
+
+    @abc.abstractmethod
+    def _transform_read(self, read: ExprRef) -> ExprRef:
+        """
+        Transform a raw read expression (of type _raw_read_sort()) into an actual read (of type
+        ActionContext.ReadSort).
+        """
+        ...
+
+    @abc.abstractmethod
+    def _is_well_formed_read(self, read: ExprRef) -> ExprRef:
+        """
+        Get a boolean expression indicating whether a read is well-formed.
+
+        For instance, Empath might constrain its read to be between 0 and 2.
+        """
+
+    @abc.abstractmethod
+    def _is_correct_read(self, time: ExprRef, reader: ExprRef, read: ExprRef):
+        """Get a boolean expression indicating whether a read is correct at a given time and for a given player."""
+        ...
+
+    def _possible_read_constraint(self, read_fn):
+        t = Const("t", self._time_ctx.TimeSort)
+        p = Const("p", self._player_ctx.PlayerSort)
+
+        return ForAll([t, p], self._is_well_formed_read(read_fn(t, p)), patterns=[read_fn(t, p)])
+
+    def _correct_read_constraint(self):
+        time = Const("time", self._time_ctx.TimeSort)
+        reader = Const("reader", self._player_ctx.PlayerSort)
+
+        return ForAll([time, reader], self._is_correct_read(time, reader, self._real_read(time, reader)))
+
+    @abc.abstractmethod
+    def _is_read_time(self, time: ExprRef) -> ExprRef:
+        """Returns a boolean expression for whether this ability reads at the specified time."""
+        ...
+
+    def caused_read(self, time: ExprRef, player: ExprRef) -> ExprRef | None:
+        return If(
+            And(self._is_read_time(time), self._ability_ctx.has_believed_ability(time, player, self.character())),
+            If(
+                self._ability_ctx.has_real_ability(time, player, self.character()),
+                self._transform_read(self._real_read(time, player)),
+                self._transform_read(self._fake_read(time, player)),
+            ),
+            self._action_ctx.ReadSort.no_read,
+        )
+
+    def constraints(self) -> ExprRef:
+        return And(
+            self._possible_read_constraint(self._fake_read),
+            self._possible_read_constraint(self._real_read),
+            self._correct_read_constraint(),
+        )
+
+
+class FirstNightInfoCharacterDescriptor(CommonInfoCharacterDescriptor, abc.ABC):
+    def _is_read_time(self, time: ExprRef) -> ExprRef:
+        # TODO simplifying assumption: cannot be created mid-game
+        return And(
+            self._is_time_for_step(time, 0),
+            self._time_ctx.is_first_night(time),
+        )
+
+
+class OngoingNightInfoCharacterDescriptor(CommonInfoCharacterDescriptor, abc.ABC):
+    def _is_read_time(self, time: ExprRef) -> ExprRef:
+        return self._is_time_for_step(time, 0)
