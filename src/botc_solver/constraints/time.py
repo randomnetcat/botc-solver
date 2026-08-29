@@ -51,7 +51,7 @@ class _LateState:
 
 
 class TimeContext(GameElement):
-    def __init__(self, game_ctx: GameContext):
+    def __init__(self, game_ctx: GameContext, current_day: int):
         self._game_ctx = game_ctx
         self._player_ctx = self._game_ctx[PlayerContext]
 
@@ -60,6 +60,8 @@ class TimeContext(GameElement):
 
         self._setup_time = IntVal(-1)
         self._n1_start_time = IntVal(0)
+
+        self._current_day = current_day
 
     @cached_property
     def _late_state(self):
@@ -168,14 +170,20 @@ class TimeContext(GameElement):
 
         time_block = self.time_block_for(time)
 
-        return Or(
-            time == self.night_start(1) + IntVal(first_night_index),
-            And(
-                time >= self.night_start(2),
-                self.TimeBlockSort.is_night(time_block),
-                (time == (self.night_start(self.TimeBlockSort.night_number(time_block)) + later_night_index)),
+        return And(
+            time < self.current_time(),
+            Or(
+                time == self.night_start(1) + IntVal(first_night_index),
+                And(
+                    time >= self.night_start(2),
+                    self.TimeBlockSort.is_night(time_block),
+                    (time == (self.night_start(self.TimeBlockSort.night_number(time_block)) + later_night_index)),
+                ),
             ),
         )
+
+    def current_time(self) -> ExprRef:
+        return self.day_start(self._current_day)
 
     def constraints(self) -> ExprRef:
         return BoolVal(True)
