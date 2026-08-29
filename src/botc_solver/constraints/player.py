@@ -16,14 +16,29 @@ class PlayerContext(GameElement):
             self.PlayerSort,
         )
 
+        self._counterclockwise_neighbor_of = Function(
+            "is_counterclockwise_neighbor_of",
+            self.PlayerSort,
+            self.PlayerSort,
+        )
+
+    def clockwise_neighbor_of(self, player: ExprRef) -> ExprRef:
+        return self._clockwise_neighbor_of(player)
+
+    def counterclockwise_neighbor_of(self, player: ExprRef) -> ExprRef:
+        return self._counterclockwise_neighbor_of(player)
+
     def are_neighbors(self, a, b) -> ExprRef:
         return Or(
-            self._clockwise_neighbor_of(a) == b,
-            self._clockwise_neighbor_of(b) == a,
+            self.clockwise_neighbor_of(a) == b,
+            self.clockwise_neighbor_of(b) == a,
         )
 
     def constraints(self) -> ExprRef:
+        a, b = Consts("a b", self.PlayerSort)
+
         return And(
-            *[self._clockwise_neighbor_of(a) == b for a, b in zip(self.player_symbols, self.player_symbols[1:])],
-            self._clockwise_neighbor_of(self.player_symbols[-1]) == self.player_symbols[0],
+            *[self.clockwise_neighbor_of(a) == b for a, b in zip(self.player_symbols, self.player_symbols[1:])],
+            self.clockwise_neighbor_of(self.player_symbols[-1]) == self.player_symbols[0],
+            ForAll([a, b], (self.clockwise_neighbor_of(a) == b) == (self.counterclockwise_neighbor_of(b) == a)),
         )

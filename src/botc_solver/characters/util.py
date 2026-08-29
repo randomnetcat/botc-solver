@@ -89,7 +89,7 @@ class CommonInfoCharacterDescriptor(NightCharacterDescriptorMixin, CommonDescrip
         """
 
     @abc.abstractmethod
-    def _is_correct_read(self, time: ExprRef, reader: ExprRef, read: ExprRef):
+    def _is_correct_read(self, time: ExprRef, reader: ExprRef, read: ExprRef) -> ExprRef:
         """Get a boolean expression indicating whether a read is correct at a given time and for a given player."""
         ...
 
