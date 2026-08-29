@@ -70,6 +70,10 @@ class CharacterContext(GameElement):
     def character_kind_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return self._kind_of_character(self.character_of(time, player))
 
+    # TODO fix names
+    def character_kind(self, character: ExprRef) -> ExprRef:
+        return self._kind_of_character(character)
+
     def _player_character_constraint(self):
         t = Const("t", self._time_ctx.TimeSort)
         p = Const("p", self._player_ctx.PlayerSort)
