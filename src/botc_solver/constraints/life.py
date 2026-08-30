@@ -26,6 +26,12 @@ class LifeContext(GameElement):
             "player_is_alive", self._time_ctx.TimeSort, self._player_ctx.PlayerSort, BoolSort()
         )
 
+        self._defined = False
+
+    def _define_is_alive(self):
+        if self._defined:
+            return
+
         t = Const("t", self._time_ctx.TimeSort)
         p = Const("p", self._player_ctx.PlayerSort)
 
@@ -36,21 +42,15 @@ class LifeContext(GameElement):
             If(t <= self._time_ctx.setup_time(), True, If(self._is_killed_at(t, p), False, self._is_alive(t - 1, p))),
         )
 
+        self._defined = True
+
     def is_alive_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
+        self._define_is_alive()
         return self._is_alive(time, player)
 
     def is_killed_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
-        return self._is_killed_at(time, player)
-
-    def _death_constraint(self):
-        t = Const("t", self._time_ctx.TimeSort)
-        p = Const("p", self._player_ctx.PlayerSort)
-
-        return ForAll(
-            [t, p],
-            self._is_killed_at(t, p)
-            == Or(effect.player_killed_at(t, p) for effect in self._game_ctx.all_effects_for(LifeEffect)),
-        )
+        return Or(effect.player_killed_at(time, player) for effect in self._game_ctx.all_effects_for(LifeEffect))
 
     def constraints(self) -> ExprRef:
-        return self._death_constraint()
+        self._define_is_alive()
+        return BoolVal(True)
