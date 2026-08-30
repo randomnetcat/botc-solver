@@ -18,10 +18,6 @@ class LifeContext(GameElement):
         self._player_ctx = game_ctx[PlayerContext]
         self._time_ctx = game_ctx[TimeContext]
 
-        self._is_killed_at = Function(
-            "player_killed_at", self._time_ctx.TimeSort, self._player_ctx.PlayerSort, BoolSort()
-        )
-
         self._is_alive = RecFunction(
             "player_is_alive", self._time_ctx.TimeSort, self._player_ctx.PlayerSort, BoolSort()
         )
@@ -39,7 +35,7 @@ class LifeContext(GameElement):
         RecAddDefinition(
             self._is_alive,
             [t, p],
-            If(t <= self._time_ctx.setup_time(), True, If(self._is_killed_at(t, p), False, self._is_alive(t - 1, p))),
+            If(t <= self._time_ctx.setup_time(), True, If(self.is_killed_at(t, p), False, self._is_alive(t - 1, p))),
         )
 
         self._defined = True
