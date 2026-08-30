@@ -24,7 +24,7 @@ class LifeContext(GameElement):
 
         self._defined = False
 
-    def _define_is_alive(self):
+    def _define_fns(self):
         if self._defined:
             return
 
@@ -38,15 +38,60 @@ class LifeContext(GameElement):
             If(t <= self._time_ctx.setup_time(), True, If(self.is_killed_at(t, p), False, self._is_alive(t - 1, p))),
         )
 
+        self._clockwise_living_neighbor = self._make_living_neighbor_fn(
+            "clockwise_living_neighbor", self._player_ctx.clockwise_neighbor_of
+        )
+
+        self._counterclockwise_living_neighbor = self._make_living_neighbor_fn(
+            "counterclockwise_living_neighbor", self._player_ctx.counterclockwise_neighbor_of
+        )
+
         self._defined = True
 
+    def _make_living_neighbor_fn(self, name: str, step):
+        fn = RecFunction(
+            name,
+            self._time_ctx.TimeSort,
+            self._player_ctx.PlayerSort,
+            self._player_ctx.PlayerSort,
+            self._player_ctx.PlayerSort,
+        )
+
+        time = Const("time", self._time_ctx.TimeSort)
+        base = Const("base", self._player_ctx.PlayerSort)
+        to_check = Const("to_check", self._player_ctx.PlayerSort)
+
+        RecAddDefinition(
+            fn,
+            [time, base, to_check],
+            If(
+                base == to_check,
+                base,
+                If(
+                    self._is_alive(time, to_check),
+                    to_check,
+                    fn(time, base, step(to_check)),
+                ),
+            ),
+        )
+
+        return fn
+
     def is_alive_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
-        self._define_is_alive()
+        self._define_fns()
         return self._is_alive(time, player)
 
     def is_killed_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return Or(effect.player_killed_at(time, player) for effect in self._game_ctx.all_effects_for(LifeEffect))
 
+    def clockwise_living_neighbor_of(self, time: ExprRef, player: ExprRef):
+        self._define_fns()
+        return self._player_ctx.clockwise_neighbor_of(player)
+
+    def counterclockwise_living_neighbor_of(self, time: ExprRef, player: ExprRef):
+        self._define_fns()
+        return self._player_ctx.counterclockwise_neighbor_of(player)
+
     def constraints(self) -> ExprRef:
-        self._define_is_alive()
+        self._define_fns()
         return BoolVal(True)
