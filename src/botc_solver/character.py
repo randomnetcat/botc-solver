@@ -96,12 +96,12 @@ class CharacterDescriptor(abc.ABC):
     def eligible_believed_characters(self) -> list[Character]:
         return [self.character()]
 
-    def can_register_as(self, time: ExprRef, character: ExprRef) -> ExprRef:
+    def can_register_as(self, time: ExprRef, player: ExprRef, character: ExprRef) -> ExprRef:
         from botc_solver.constraints.characters import CharacterContext
 
         return character == self._game_ctx[CharacterContext].symbol_for(self.character())
 
-    def can_alignment_register_as(self, time: ExprRef, alignment: ExprRef) -> ExprRef:
+    def can_alignment_register_as(self, time: ExprRef, player: ExprRef, alignment: ExprRef) -> ExprRef:
         from botc_solver.constraints.alignment import AlignmentContext
 
         return alignment == self._game_ctx[AlignmentContext].symbol_for(character_kind_alignment(self.kind()))

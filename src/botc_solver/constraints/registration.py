@@ -52,11 +52,10 @@ class RegistrationContext(GameElement):
                     self._character_ctx.character_of(t, p) == self._character_ctx.symbol_for(descriptor.character()),
                     And(
                         descriptor.can_register_as(
-                            time=t,
-                            character=self.player_registered_character_at(t, p),
+                            time=t, player=p, character=self.player_registered_character_at(t, p)
                         ),
                         descriptor.can_alignment_register_as(
-                            time=t, alignment=self.player_registered_alignment_at(t, p)
+                            time=t, player=p, alignment=self.player_registered_alignment_at(t, p)
                         ),
                     ),
                 )
