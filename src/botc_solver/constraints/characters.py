@@ -74,6 +74,12 @@ class CharacterContext(GameElement):
     def character_kind(self, character: ExprRef) -> ExprRef:
         return self._kind_of_character(character)
 
+    def character_in_setup(self, character: Character) -> ExprRef:
+        setup_time = self._time_ctx.setup_time()
+        symbol = self.symbol_for(character)
+
+        return Or(self.character_of(setup_time, p) == symbol for p in self._player_ctx.player_symbols)
+
     def _player_character_constraint(self):
         t = Const("t", self._time_ctx.TimeSort)
         p = Const("p", self._player_ctx.PlayerSort)

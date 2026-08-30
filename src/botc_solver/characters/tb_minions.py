@@ -1,0 +1,51 @@
+from z3 import *
+
+from botc_solver.character import CharacterHeader, CharacterKind
+from botc_solver.characters.util import CommonDescriptor
+from botc_solver.constraints.abilities import AbilityContext
+from botc_solver.constraints.alignment import AlignmentContext
+from botc_solver.constraints.characters import CharacterContext, SetupEffect
+from botc_solver.constraints.player import PlayerContext
+from botc_solver.constraints.time import TimeContext
+from botc_solver.game_context import GameContext
+
+
+class BaronDescriptor(CommonDescriptor, SetupEffect):
+    def __init__(self, header: CharacterHeader, game_ctx: GameContext):
+        super().__init__(header, game_ctx)
+        self._character_ctx = self._game_ctx[CharacterContext]
+
+    def outsider_count_modification(self) -> ExprRef:
+        return If(self._character_ctx.character_in_setup(self.character()), 2, 0)
+
+
+class SpyDescriptor(CommonDescriptor):
+    def __init__(self, header: CharacterHeader, game_ctx: GameContext):
+        super().__init__(header=header, game_ctx=game_ctx)
+
+        self._ability_ctx = self._game_ctx[AbilityContext]
+        self._alignment_ctx = self._game_ctx[AlignmentContext]
+        self._character_ctx = self._game_ctx[CharacterContext]
+
+    def ability_survives_death(self) -> bool:
+        return True
+
+    def can_register_as(self, time: ExprRef, player: ExprRef, character: ExprRef) -> ExprRef:
+        target_kind = self._character_ctx.character_kind(character)
+
+        return Or(
+            character == self._character_ctx.symbol_for(self.character()),
+            And(
+                self._ability_ctx.has_real_ability(time, player, self.character()),
+                Or(
+                    target_kind == self._character_ctx.symbol_for(CharacterKind.TOWNSFOLK),
+                    target_kind == self._character_ctx.symbol_for(CharacterKind.OUTSIDER),
+                ),
+            ),
+        )
+
+    def can_alignment_register_as(self, time: ExprRef, player: ExprRef, alignment: ExprRef) -> ExprRef:
+        return Or(
+            alignment == self._alignment_ctx.evil_symbol,
+            self._ability_ctx.has_real_ability(time, player, self.character()),
+        )
