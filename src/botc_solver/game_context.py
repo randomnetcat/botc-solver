@@ -2,12 +2,12 @@ import abc
 import itertools
 import typing
 
-import z3
+from z3 import ExprRef
 
 
-class GameElement(abc.ABC):
-    @abc.abstractmethod
-    def constraints(self) -> z3.ExprRef: ...
+class GameElement:
+    def constraints(self) -> list[ExprRef]:
+        return []
 
     def effects_for[T](self, effect_type: type[T]) -> list[T]:
         if isinstance(self, effect_type):
@@ -59,8 +59,8 @@ class GameContext:
             itertools.chain.from_iterable(element.effects_for(effect_class) for element in self._elements.values())
         )
 
-    def constraints(self) -> z3.ExprRef:
+    def constraints(self) -> list[ExprRef]:
         if not self._sealed:
             raise RuntimeError("Cannot get constraints before the context has been sealed")
 
-        return z3.And([element.constraints() for element in self._elements.values()])
+        return list(itertools.chain.from_iterable(element.constraints() for element in self._elements.values()))

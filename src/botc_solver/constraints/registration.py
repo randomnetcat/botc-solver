@@ -40,25 +40,28 @@ class RegistrationContext(GameElement):
     def player_registers_evil_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return self.player_registered_alignment_at(time, player) == self._alignment_ctx.symbol_for(Alignment.EVIL)
 
-    def constraints(self) -> ExprRef:
+    def constraints(self) -> list[ExprRef]:
         t = Const("t", self._time_ctx.TimeSort)
         p = Const("p", self._player_ctx.PlayerSort)
 
-        return ForAll(
-            [t, p],
-            And(
-                # TODO fix simplifying assumption: a character cannot cause a different player to misregister
-                Implies(
-                    self._character_ctx.character_of(t, p) == self._character_ctx.symbol_for(descriptor.character()),
-                    And(
-                        descriptor.can_register_as(
-                            time=t, player=p, character=self.player_registered_character_at(t, p)
+        return [
+            ForAll(
+                [t, p],
+                And(
+                    # TODO fix simplifying assumption: a character cannot cause a different player to misregister
+                    Implies(
+                        self._character_ctx.character_of(t, p)
+                        == self._character_ctx.symbol_for(descriptor.character()),
+                        And(
+                            descriptor.can_register_as(
+                                time=t, player=p, character=self.player_registered_character_at(t, p)
+                            ),
+                            descriptor.can_alignment_register_as(
+                                time=t, player=p, alignment=self.player_registered_alignment_at(t, p)
+                            ),
                         ),
-                        descriptor.can_alignment_register_as(
-                            time=t, player=p, alignment=self.player_registered_alignment_at(t, p)
-                        ),
-                    ),
-                )
-                for descriptor in self._script_ctx.character_descriptors()
-            ),
-        )
+                    )
+                    for descriptor in self._script_ctx.character_descriptors()
+                ),
+            )
+        ]

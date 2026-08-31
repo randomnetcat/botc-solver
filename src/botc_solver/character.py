@@ -109,8 +109,8 @@ class CharacterDescriptor(abc.ABC):
     def ability_survives_death(self) -> bool:
         return False
 
-    def constraints(self) -> ExprRef:
-        return BoolVal(True)
+    def constraints(self) -> list[ExprRef]:
+        return []
 
 
 _base_counts = {

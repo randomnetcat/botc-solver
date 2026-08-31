@@ -28,6 +28,3 @@ class DemonContext(GameElement, LifeEffect):
 
     def player_killed_at(self, time: ExprRef, player: ExprRef):
         return And(self.attempted_demon_kill_at(time, player), Not(self.player_safe_from_demon_at(time, player)))
-
-    def constraints(self) -> ExprRef:
-        return BoolVal(True)

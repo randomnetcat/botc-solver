@@ -112,6 +112,3 @@ class ActionContext(GameElement):
             ),
             self.SelectionSort.no_selection,
         )
-
-    def constraints(self):
-        return BoolVal(True)

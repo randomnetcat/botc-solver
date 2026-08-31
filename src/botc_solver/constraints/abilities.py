@@ -49,6 +49,3 @@ class AbilityContext(GameElement):
             Not(self.player_is_droisoned(time, player)),
             Or(self._life_ctx.is_alive_at(time, player), self._ability_survives_death(character)),
         )
-
-    def constraints(self) -> ExprRef:
-        return BoolVal(True)

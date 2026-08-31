@@ -184,6 +184,3 @@ class TimeContext(GameElement):
 
     def current_time(self) -> ExprRef:
         return self.day_start(self._current_day) + (self._late_state.day_length - 1)
-
-    def constraints(self) -> ExprRef:
-        return BoolVal(True)

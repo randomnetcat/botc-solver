@@ -34,11 +34,11 @@ class PlayerContext(GameElement):
             self.clockwise_neighbor_of(b) == a,
         )
 
-    def constraints(self) -> ExprRef:
+    def constraints(self) -> list[ExprRef]:
         a, b = Consts("a b", self.PlayerSort)
 
-        return And(
+        return [
             *[self.clockwise_neighbor_of(a) == b for a, b in zip(self.player_symbols, self.player_symbols[1:])],
             self.clockwise_neighbor_of(self.player_symbols[-1]) == self.player_symbols[0],
             ForAll([a, b], (self.clockwise_neighbor_of(a) == b) == (self.counterclockwise_neighbor_of(b) == a)),
-        )
+        ]

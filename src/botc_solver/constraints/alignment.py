@@ -41,6 +41,3 @@ class AlignmentContext(GameElement):
 
     def is_evil(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return self.player_alignment(time, player) == self.evil_symbol
-
-    def constraints(self) -> ExprRef:
-        return BoolVal(True)

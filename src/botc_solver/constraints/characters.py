@@ -151,10 +151,10 @@ class CharacterContext(GameElement):
             for descriptor in self._script_ctx.character_descriptors()
         )
 
-    def constraints(self) -> ExprRef:
-        return And(
+    def constraints(self) -> list[ExprRef]:
+        return [
             self._initially_distinct_constraint(),
             self._initial_count_constraint(),
             self._player_character_constraint(),
             self._kind_constraint(),
-        )
+        ]

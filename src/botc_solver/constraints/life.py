@@ -107,6 +107,6 @@ class LifeContext(GameElement):
             )
         )
 
-    def constraints(self) -> ExprRef:
+    def constraints(self) -> list[ExprRef]:
         self._define_fns()
-        return self._life_constraint()
+        return [self._life_constraint()]

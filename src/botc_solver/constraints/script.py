@@ -50,5 +50,5 @@ class ScriptContext(GameElement):
             itertools.chain.from_iterable(cd.effects_for(effect_type) for cd in self._late_state.character_descriptors)
         )
 
-    def constraints(self) -> ExprRef:
-        return And(d.constraints() for d in self._late_state.character_descriptors)
+    def constraints(self) -> list[ExprRef]:
+        return list(itertools.chain.from_iterable(d.constraints() for d in self._late_state.character_descriptors))

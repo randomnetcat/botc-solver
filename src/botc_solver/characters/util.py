@@ -121,12 +121,12 @@ class CommonInfoCharacterDescriptor(NightCharacterDescriptorMixin, CommonDescrip
             self._action_ctx.ReadSort.no_read,
         )
 
-    def constraints(self) -> ExprRef:
-        return And(
+    def constraints(self) -> list[ExprRef]:
+        return [
             self._possible_read_constraint(self._fake_read),
             self._possible_read_constraint(self._real_read),
             self._correct_read_constraint(),
-        )
+        ]
 
 
 class FirstNightInfoCharacterDescriptor(CommonInfoCharacterDescriptor, abc.ABC):
