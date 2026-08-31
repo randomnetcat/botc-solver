@@ -10,18 +10,30 @@ from botc_solver.game_context import GameContext
 
 
 def _make_local_read_sort(character: Character, *, PlayerSort, CharacterSort):
-    result: Any = Datatype(f"OneOfTwoRead_{character.name}")
+    builder: Any = Datatype(f"OneOfTwoRead_{character.name}")
 
-    result.declare(
-        "one_of_two",
-        ("first", PlayerSort),
-        ("second", PlayerSort),
-        ("character", CharacterSort),
+    builder.declare(
+        f"{character.name}_one_of_two",
+        (f"{character.name}_first", PlayerSort),
+        (f"{character.name}_second", PlayerSort),
+        (f"{character.name}_character", CharacterSort),
     )
 
-    result.declare("nonexistent")
+    builder.declare(f"{character.name}_nonexistent")
 
-    return result.create()
+    result = builder.create()
+
+    result.one_of_two = getattr(result, f"{character.name}_one_of_two")
+    result.is_one_of_two = getattr(result, f"is_{character.name}_one_of_two")
+
+    result.nonexistent = getattr(result, f"{character.name}_nonexistent")
+    result.is_nonexistent = getattr(result, f"is_{character.name}_nonexistent")
+
+    result.first = getattr(result, f"{character.name}_first")
+    result.second = getattr(result, f"{character.name}_second")
+    result.character = getattr(result, f"{character.name}_character")
+
+    return result
 
 
 class _OneOfTwoDescriptor(FirstNightInfoCharacterDescriptor):
