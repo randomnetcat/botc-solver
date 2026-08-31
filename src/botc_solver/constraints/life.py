@@ -83,6 +83,9 @@ class LifeContext(GameElement):
         self._define_fns()
         return self._player_ctx.counterclockwise_neighbor_of(player)
 
+    def living_player_count_at(self, time: ExprRef) -> ExprRef:
+        return Sum(If(self.is_alive_at(time, p), 1, 0) for p in self._player_ctx.player_symbols)
+
     def _life_constraints(self):
         p = Const("p", self._player_ctx.PlayerSort)
 
