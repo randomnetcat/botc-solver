@@ -182,6 +182,16 @@ class TimeContext(GameElement):
             ),
         )
 
+    def night_step_time(self, night: int | ExprRef, step: NightStep) -> ExprRef:
+        first_night_index = self._late_state.first_night_steps.index(step)
+        later_night_index = self._late_state.later_night_steps.index(step)
+
+        return If(
+            night == 1,
+            self.night_start(1) + first_night_index,
+            self.night_start(night) + later_night_index,
+        )
+
     def current_time(self) -> ExprRef:
         return self.day_start(self._current_day) + (self._late_state.day_length - 1)
 
