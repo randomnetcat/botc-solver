@@ -18,25 +18,13 @@ class LifeContext(GameElement):
         self._player_ctx = game_ctx[PlayerContext]
         self._time_ctx = game_ctx[TimeContext]
 
-        self._is_alive = RecFunction(
-            "player_is_alive", self._time_ctx.TimeSort, self._player_ctx.PlayerSort, BoolSort()
-        )
+        self._is_alive = Function("player_is_alive", self._time_ctx.TimeSort, self._player_ctx.PlayerSort, BoolSort())
 
         self._defined = False
 
     def _define_fns(self):
         if self._defined:
             return
-
-        t = Const("t", self._time_ctx.TimeSort)
-        p = Const("p", self._player_ctx.PlayerSort)
-
-        # TODO simplifying assumption: no revival
-        RecAddDefinition(
-            self._is_alive,
-            [t, p],
-            If(t <= self._time_ctx.setup_time(), True, If(self.is_killed_at(t, p), False, self._is_alive(t - 1, p))),
-        )
 
         self._clockwise_living_neighbor = self._make_living_neighbor_fn(
             "clockwise_living_neighbor", self._player_ctx.clockwise_neighbor_of
@@ -92,6 +80,33 @@ class LifeContext(GameElement):
         self._define_fns()
         return self._player_ctx.counterclockwise_neighbor_of(player)
 
+    def _life_constraint(self):
+        t = Const("t", self._time_ctx.TimeSort)
+        p = Const("p", self._player_ctx.PlayerSort)
+
+        return And(
+            ForAll(
+                [t, p],
+                self._is_alive(t, p)
+                == If(
+                    t <= self._time_ctx.setup_time(),
+                    True,
+                    If(
+                        t >= self._time_ctx.current_time(),
+                        False,
+                        If(
+                            self.is_killed_at(t, p),
+                            False,
+                            self._is_alive(t - 1, p),
+                        ),
+                    ),
+                ),
+                patterns=[self._is_alive(t, p)],
+                # TODO lol
+                weight=0,
+            )
+        )
+
     def constraints(self) -> ExprRef:
         self._define_fns()
-        return BoolVal(True)
+        return self._life_constraint()
