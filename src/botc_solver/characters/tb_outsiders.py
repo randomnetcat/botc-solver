@@ -1,10 +1,11 @@
 from z3 import *
 
-from botc_solver.character import CharacterHeader, CharacterKind
+from botc_solver.character import Character, CharacterHeader, CharacterKind
 from botc_solver.characters.util import CommonDescriptor
 from botc_solver.constraints.abilities import AbilityContext
 from botc_solver.constraints.alignment import AlignmentContext
 from botc_solver.constraints.characters import CharacterContext
+from botc_solver.constraints.script import ScriptContext
 from botc_solver.game_context import GameContext
 
 
@@ -38,3 +39,10 @@ class RecluseDescriptor(CommonDescriptor):
             alignment == self._alignment_ctx.good_symbol,
             self._ability_ctx.has_real_ability(time, player, self.character()),
         )
+
+
+class DrunkDescriptor(CommonDescriptor):
+    def eligible_believed_characters(self) -> list[Character]:
+        script_context = self._game_ctx[ScriptContext]
+
+        return [c.character() for c in script_context.character_descriptors() if c.kind() == CharacterKind.TOWNSFOLK]
