@@ -77,10 +77,12 @@ class LifeContext(GameElement):
 
     def clockwise_living_neighbor_of(self, time: ExprRef, player: ExprRef):
         self._define_fns()
+        # FIXME oops
         return self._player_ctx.clockwise_neighbor_of(player)
 
     def counterclockwise_living_neighbor_of(self, time: ExprRef, player: ExprRef):
         self._define_fns()
+        # FIXME oops
         return self._player_ctx.counterclockwise_neighbor_of(player)
 
     def living_player_count_at(self, time: ExprRef) -> ExprRef:
