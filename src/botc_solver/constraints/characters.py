@@ -130,7 +130,7 @@ class CharacterContext(GameElement):
             Distinct(self.believed_character_of(setup_time, p) for p in self._player_ctx.player_symbols),
         )
 
-    def _initial_count_constraint(self):
+    def _initial_count_constraints(self) -> list[ExprRef]:
         base_counts = base_character_kind_counts_for(self._player_ctx.num_players)
 
         # TODO allow other kinds of setup modification
@@ -155,17 +155,17 @@ class CharacterContext(GameElement):
             for kind in CharacterKind
         }
 
-        return And(
+        return [
             actual_counts[kind] == If(expected_counts[kind] >= IntVal(0), expected_counts[kind], 0)
             for kind in CharacterKind
             if kind != CharacterKind.TOWNSFOLK
-        )
+        ]
 
-    def _kind_constraint(self) -> ExprRef:
-        return And(
+    def _kind_constraints(self) -> list[ExprRef]:
+        return [
             self._kind_of_character(self.symbol_for(descriptor.character())) == self.symbol_for(descriptor.kind())
             for descriptor in self._script_ctx.character_descriptors()
-        )
+        ]
 
     def _change_constraints(self) -> list[ExprRef]:
         p = Const("p", self._player_ctx.PlayerSort)
@@ -197,8 +197,8 @@ class CharacterContext(GameElement):
     def constraints(self) -> list[ExprRef]:
         return [
             self._initially_distinct_constraint(),
-            self._initial_count_constraint(),
+            *self._initial_count_constraints(),
             self._believed_character_constraint(),
-            self._kind_constraint(),
+            *self._kind_constraints(),
             *self._change_constraints(),
         ]
