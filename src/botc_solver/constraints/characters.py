@@ -80,6 +80,12 @@ class CharacterContext(GameElement):
     def symbols_for(self, values: Iterable[Character] | Iterable[CharacterKind]) -> list[ExprRef]:
         return [self.symbol_for(x) for x in values]
 
+    def starting_character_of(self, player: ExprRef) -> ExprRef:
+        return self._starting_character_of(player)
+
+    def is_in_setup(self, character: Character) -> ExprRef:
+        return Or(self.starting_character_of(p) == self.symbol_for(character) for p in self._player_ctx.player_symbols)
+
     def character_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return self._character_of(self._time_ctx.clamp_time(time), player)
 
