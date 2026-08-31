@@ -7,6 +7,9 @@ dependencies = [
     "z3-solver>=4.16.0.0"
 ]
 
+[project.scripts]
+botc-puzzle-3a = "botc_solver.puzzle:weekly_puzzle_3a"
+
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
 build-backend = "uv_build"
