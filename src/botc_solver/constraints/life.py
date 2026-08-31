@@ -67,10 +67,13 @@ class LifeContext(GameElement):
 
     def is_alive_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
         self._define_fns()
-        return self._is_alive(time, player)
+        return self._is_alive(self._time_ctx.clamp_time(time), player)
 
     def is_killed_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
-        return Or(effect.player_killed_at(time, player) for effect in self._game_ctx.all_effects_for(LifeEffect))
+        return And(
+            self._time_ctx.is_normal_time(time),
+            Or(effect.player_killed_at(time, player) for effect in self._game_ctx.all_effects_for(LifeEffect)),
+        )
 
     def clockwise_living_neighbor_of(self, time: ExprRef, player: ExprRef):
         self._define_fns()
@@ -80,33 +83,17 @@ class LifeContext(GameElement):
         self._define_fns()
         return self._player_ctx.counterclockwise_neighbor_of(player)
 
-    def _life_constraint(self):
-        t = Const("t", self._time_ctx.TimeSort)
+    def _life_constraints(self):
         p = Const("p", self._player_ctx.PlayerSort)
 
-        return And(
-            ForAll(
-                [t, p],
-                self._is_alive(t, p)
-                == If(
-                    t <= self._time_ctx.setup_time(),
-                    True,
-                    If(
-                        t >= self._time_ctx.current_time(),
-                        False,
-                        If(
-                            self.is_killed_at(t, p),
-                            False,
-                            self._is_alive(t - 1, p),
-                        ),
-                    ),
-                ),
-                patterns=[self._is_alive(t, p)],
-                # TODO lol
-                weight=0,
-            )
-        )
+        return [
+            ForAll([p], self._is_alive(self._time_ctx.setup_time(), p)),
+            *(
+                ForAll([p], self._is_alive(t, p) == If(self.is_killed_at(t, p), False, self._is_alive(t - 1, p)))
+                for t in self._time_ctx.normal_times()
+            ),
+        ]
 
     def constraints(self) -> list[ExprRef]:
         self._define_fns()
-        return [self._life_constraint()]
+        return self._life_constraints()

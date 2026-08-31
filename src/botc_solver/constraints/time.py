@@ -184,3 +184,20 @@ class TimeContext(GameElement):
 
     def current_time(self) -> ExprRef:
         return self.day_start(self._current_day) + (self._late_state.day_length - 1)
+
+    def normal_times(self):
+        return range(simplify(self.current_time()).as_long())
+
+    def is_normal_time(self, time: ExprRef) -> ExprRef:
+        return And(time > self.setup_time(), time < self.current_time())
+
+    def clamp_time(self, time: ExprRef) -> ExprRef:
+        return If(
+            time <= self.setup_time(),
+            self.setup_time(),
+            If(
+                time >= self.current_time(),
+                self.current_time() - 1,
+                time,
+            ),
+        )

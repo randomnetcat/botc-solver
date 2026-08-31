@@ -1,9 +1,12 @@
+import abc
+
 from z3 import *
 
 from botc_solver.character import Character, CharacterKind, base_character_kind_counts_for
 from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.script import ScriptContext
 from botc_solver.constraints.time import TimeContext
+from botc_solver.constraints.util import single_present_value_from
 from botc_solver.game_context import GameContext, GameElement
 
 
@@ -16,6 +19,11 @@ class SetupEffect:
         so the returned expression needs to handle all required checks.
         """
         return IntVal(0)
+
+
+class CharacterChangeEffect(abc.ABC):
+    @abc.abstractmethod
+    def change_at(self, time: ExprRef, player: ExprRef) -> ExprRef: ...
 
 
 class CharacterContext(GameElement):
@@ -32,6 +40,17 @@ class CharacterContext(GameElement):
         ordered_kinds = list(CharacterKind)
         self.CharacterKindSort, self.character_kind_symbols = EnumSort("CharacterKind", [k.name for k in ordered_kinds])
         self._symbol_by_character_kind = {k: s for k, s in zip(ordered_kinds, self.character_kind_symbols)}
+
+        self.CharacterChangeKind: Any = Datatype("CharacterChange")
+        self.CharacterChangeKind.declare("unchanged")
+        self.CharacterChangeKind.declare("changed", ("new_character", self.CharacterSort))
+        self.CharacterChangeKind = self.CharacterChangeKind.create()
+
+        self._starting_character_of = Function(
+            "starting_character_of",
+            self._player_ctx.PlayerSort,
+            self.CharacterSort,
+        )
 
         self._character_of = Function(
             "character_of",
@@ -62,10 +81,10 @@ class CharacterContext(GameElement):
         return [self.symbol_for(x) for x in values]
 
     def character_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
-        return self._character_of(time, player)
+        return self._character_of(self._time_ctx.clamp_time(time), player)
 
     def believed_character_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
-        return self._believed_character_of(time, player)
+        return self._believed_character_of(self._time_ctx.clamp_time(time), player)
 
     def character_kind_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return self._kind_of_character(self.character_of(time, player))
@@ -109,12 +128,11 @@ class CharacterContext(GameElement):
         setup_time = self._time_ctx.setup_time()
 
         return And(
-            Distinct(self.character_of(setup_time, p) for p in self._player_ctx.player_symbols),
-            Distinct(self.believed_character_of(setup_time, p) for p in self._player_ctx.player_symbols),
+            Distinct(self._starting_character_of(p) for p in self._player_ctx.player_symbols),
+            # Distinct(self.believed_character_of(setup_time, p) for p in self._player_ctx.player_symbols),
         )
 
     def _initial_count_constraint(self):
-        setup_time = self._time_ctx.setup_time()
         base_counts = base_character_kind_counts_for(self._player_ctx.num_players)
 
         # TODO allow other kinds of setup modification
@@ -133,7 +151,7 @@ class CharacterContext(GameElement):
 
         actual_counts: dict[CharacterKind, ExprRef] = {
             kind: Sum(
-                If(self.character_kind_of(setup_time, p) == self.symbol_for(kind), 1, 0)
+                If(self.character_kind(self._starting_character_of(p)) == self.symbol_for(kind), 1, 0)
                 for p in self._player_ctx.player_symbols
             )
             for kind in CharacterKind
@@ -151,10 +169,38 @@ class CharacterContext(GameElement):
             for descriptor in self._script_ctx.character_descriptors()
         )
 
+    def _change_constraints(self) -> list[ExprRef]:
+        p = Const("p", self._player_ctx.PlayerSort)
+
+        change_by_time = {
+            t: single_present_value_from(
+                [effect.change_at(IntVal(t), p) for effect in self._game_ctx.all_effects_for(CharacterChangeEffect)],
+                absent=self.CharacterChangeKind.unchanged,
+            )
+            for t in self._time_ctx.normal_times()
+        }
+
+        return [
+            ForAll([p], self._character_of(self._time_ctx.setup_time(), p) == self._starting_character_of(p)),
+            *(
+                ForAll(
+                    [p],
+                    self._character_of(t, p)
+                    == If(
+                        self.CharacterChangeKind.is_changed(change_by_time[t]),
+                        self.CharacterChangeKind.new_character(change_by_time[t]),
+                        self._character_of(t - 1, p),
+                    ),
+                )
+                for t in self._time_ctx.normal_times()
+            ),
+        ]
+
     def constraints(self) -> list[ExprRef]:
         return [
             self._initially_distinct_constraint(),
             self._initial_count_constraint(),
             self._player_character_constraint(),
             self._kind_constraint(),
+            *self._change_constraints(),
         ]
