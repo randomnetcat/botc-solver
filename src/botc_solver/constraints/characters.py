@@ -99,15 +99,13 @@ class CharacterContext(GameElement):
 
         return Or(self.character_of(setup_time, p) == symbol for p in self._player_ctx.player_symbols)
 
-    def _player_character_constraint(self):
+    def _believed_character_constraint(self):
         t = Const("t", self._time_ctx.TimeSort)
         p = Const("p", self._player_ctx.PlayerSort)
 
         return ForAll(
             [t, p],
             And(
-                # TODO fix simplifying assumptions: no character changes.
-                self.character_of(t, p) == self.character_of(self._time_ctx.setup_time(), p),
                 # Each player must always believe themself to be something eligible for their character.
                 # For instance, a Drunk must always believe themself to be a Townsfolk, and an Imp must always
                 # believe themself to be an Imp.
@@ -129,7 +127,7 @@ class CharacterContext(GameElement):
 
         return And(
             Distinct(self._starting_character_of(p) for p in self._player_ctx.player_symbols),
-            # Distinct(self.believed_character_of(setup_time, p) for p in self._player_ctx.player_symbols),
+            Distinct(self.believed_character_of(setup_time, p) for p in self._player_ctx.player_symbols),
         )
 
     def _initial_count_constraint(self):
@@ -200,7 +198,7 @@ class CharacterContext(GameElement):
         return [
             self._initially_distinct_constraint(),
             self._initial_count_constraint(),
-            self._player_character_constraint(),
+            self._believed_character_constraint(),
             self._kind_constraint(),
             *self._change_constraints(),
         ]
