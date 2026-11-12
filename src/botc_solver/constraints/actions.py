@@ -83,7 +83,7 @@ class ActionContext(GameElement):
 
     def player_read(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return If(
-            time < self._time_ctx.current_time(),
+            self._time_ctx.is_normal_time(time),
             _single_value_from(
                 [
                     expr
@@ -99,7 +99,7 @@ class ActionContext(GameElement):
 
     def player_selection(self, time: ExprRef, player: ExprRef) -> ExprRef:
         return If(
-            time < self._time_ctx.current_time(),
+            self._time_ctx.is_normal_time(time),
             _single_value_from(
                 [
                     expr
