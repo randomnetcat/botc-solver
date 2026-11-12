@@ -22,51 +22,17 @@ class LifeContext(GameElement):
 
         self._defined = False
 
-    def _define_fns(self):
-        if self._defined:
-            return
+    def _living_neighbor_of(self, time, base, backwards_step):
+        to_check = backwards_step(base)
+        expr = base
 
-        self._clockwise_living_neighbor = self._make_living_neighbor_fn(
-            "clockwise_living_neighbor", self._player_ctx.clockwise_neighbor_of
-        )
+        for i in range(self._player_ctx.num_players):
+            expr = If(self.is_alive_at(time, to_check), to_check, expr)
+            to_check = backwards_step(base)
 
-        self._counterclockwise_living_neighbor = self._make_living_neighbor_fn(
-            "counterclockwise_living_neighbor", self._player_ctx.counterclockwise_neighbor_of
-        )
-
-        self._defined = True
-
-    def _make_living_neighbor_fn(self, name: str, step):
-        fn = RecFunction(
-            name,
-            self._time_ctx.TimeSort,
-            self._player_ctx.PlayerSort,
-            self._player_ctx.PlayerSort,
-            self._player_ctx.PlayerSort,
-        )
-
-        time = Const("time", self._time_ctx.TimeSort)
-        base = Const("base", self._player_ctx.PlayerSort)
-        to_check = Const("to_check", self._player_ctx.PlayerSort)
-
-        RecAddDefinition(
-            fn,
-            [time, base, to_check],
-            If(
-                base == to_check,
-                base,
-                If(
-                    self._is_alive(time, to_check),
-                    to_check,
-                    fn(time, base, step(to_check)),
-                ),
-            ),
-        )
-
-        return fn
+        return expr
 
     def is_alive_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
-        self._define_fns()
         return self._is_alive(self._time_ctx.clamp_time(time), player)
 
     def is_killed_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
@@ -76,14 +42,10 @@ class LifeContext(GameElement):
         )
 
     def clockwise_living_neighbor_of(self, time: ExprRef, player: ExprRef):
-        self._define_fns()
-        # FIXME oops
-        return self._player_ctx.clockwise_neighbor_of(player)
+        return self._living_neighbor_of(self._time_ctx.clamp_time(time), player, backwards_step=self._player_ctx.counterclockwise_neighbor_of)
 
     def counterclockwise_living_neighbor_of(self, time: ExprRef, player: ExprRef):
-        self._define_fns()
-        # FIXME oops
-        return self._player_ctx.counterclockwise_neighbor_of(player)
+        return self._living_neighbor_of(self._time_ctx.clamp_time(time), player, backwards_step=self._player_ctx.clockwise_neighbor_of)
 
     def living_player_count_at(self, time: ExprRef) -> ExprRef:
         return Sum(If(self.is_alive_at(time, p), 1, 0) for p in self._player_ctx.player_symbols)
@@ -100,5 +62,4 @@ class LifeContext(GameElement):
         ]
 
     def constraints(self) -> list[ExprRef]:
-        self._define_fns()
         return self._life_constraints()
