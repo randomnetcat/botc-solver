@@ -5,7 +5,7 @@ from botc_solver.game_context import GameContext, GameElement
 
 
 class DemonEffect:
-    def attempted_demon_kill_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def attempted_demon_kill_at(self, time: ExprRef, target: ExprRef) -> ExprRef:
         return BoolVal(False)
 
     def player_safe_from_demon_at(self, time: ExprRef, player: ExprRef) -> ExprRef:

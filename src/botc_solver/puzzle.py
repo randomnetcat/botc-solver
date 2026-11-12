@@ -2,6 +2,7 @@ from z3 import *
 
 from botc_solver.character import Character, CharacterHeader, CharacterKind
 from botc_solver.characters.one_of_two import OneOfTwoCharacterHeader
+from botc_solver.characters.tb_demon import ImpDescriptor
 from botc_solver.characters.tb_info import ChefDescriptor, EmpathDescriptor
 from botc_solver.characters.tb_minions import BaronDescriptor, ScarletWomanDescriptor, SpyDescriptor
 from botc_solver.characters.tb_outsiders import DrunkDescriptor, RecluseDescriptor
@@ -39,8 +40,6 @@ def weekly_puzzle_3a():
         headers=(
             headers_for(
                 [
-                    # The Imp doesn't get a chance to kill, so we don't have to actually implement it.
-                    (Character.IMP, CharacterKind.DEMON),
                     (Character.SLAYER, CharacterKind.TOWNSFOLK),
                     (Character.SAINT, CharacterKind.OUTSIDER),
                     (Character.BUTLER, CharacterKind.OUTSIDER),
@@ -57,6 +56,7 @@ def weekly_puzzle_3a():
                 CommonHeader(Character.SPY, CharacterKind.MINION, SpyDescriptor),
                 CommonHeader(Character.BARON, CharacterKind.MINION, BaronDescriptor),
                 CommonHeader(Character.SCARLET_WOMAN, CharacterKind.MINION, ScarletWomanDescriptor),
+                CommonHeader(Character.IMP, CharacterKind.DEMON, ImpDescriptor),
             ]
         ),
     )
