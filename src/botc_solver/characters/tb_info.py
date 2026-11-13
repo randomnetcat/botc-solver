@@ -1,9 +1,15 @@
+import dataclasses
+
 from z3 import *
 
-from botc_solver.character import CharacterHeader
+from botc_solver.character import CharacterHeader, Character, CharacterKind
 from botc_solver.characters import priorities
-from botc_solver.characters.util import FirstNightInfoCharacterDescriptor, OngoingNightInfoCharacterDescriptor
-from botc_solver.constraints.life import LifeContext
+from botc_solver.characters.util import FirstNightInfoCharacterDescriptor, OngoingNightInfoCharacterDescriptor, \
+    CommonDescriptor
+from botc_solver.constraints.abilities import AbilityContext
+from botc_solver.constraints.characters import CharacterContext
+from botc_solver.constraints.day_action import DayAction, DayActionContext
+from botc_solver.constraints.life import LifeContext, LifeEffect
 from botc_solver.constraints.registration import RegistrationContext
 from botc_solver.game_context import GameContext
 
@@ -71,3 +77,46 @@ class EmpathDescriptor(OngoingNightInfoCharacterDescriptor):
 
     def night_priority(self, *, first_night: bool) -> int:
         return priorities.TB_INFO_PRIORITY
+
+
+@dataclasses.dataclass(frozen=True)
+class SlayerShot(DayAction):
+    shooter: ExprRef
+    target: ExprRef
+    time: ExprRef
+    killed: bool
+
+
+class SlayerDescriptor(CommonDescriptor, LifeEffect):
+    _shots: list[SlayerShot]
+
+    def __init__(self, header: CharacterHeader, game_ctx: GameContext):
+        super().__init__(header=header, game_ctx=game_ctx)
+
+        self._ability_ctx = game_ctx[AbilityContext]
+        self._character_ctx = game_ctx[CharacterContext]
+        self._registration_ctx = game_ctx[RegistrationContext]
+        self._day_action_ctx = game_ctx[DayActionContext]
+
+    def _shots(self):
+        return self._day_action_ctx.day_actions_for(SlayerShot)
+
+    def player_killed_at(self, time: ExprRef, player: ExprRef):
+        return Or(
+            And(shot.killed, shot.time == time, shot.target == player)
+            for shot in self._shots()
+        )
+
+    def _would_have_killed(self, time: ExprRef, shooter: ExprRef, target: ExprRef):
+        return And(
+            self._ability_ctx.has_real_ability(time, shooter, Character.SLAYER),
+            self._character_ctx.character_kind(
+                self._registration_ctx.player_registered_character_at(time, target)
+            ) == self._character_ctx.symbol_for(CharacterKind.DEMON)
+        )
+
+    def constraints(self) -> list[ExprRef]:
+        return [
+            self._would_have_killed(time=shot.time, shooter=shot.shooter, target=shot.target) == BoolVal(shot.killed)
+            for shot in self._shots()
+        ]

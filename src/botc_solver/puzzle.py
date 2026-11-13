@@ -1,9 +1,11 @@
+from functools import cached_property
+
 from z3 import *
 
 from botc_solver.character import Character, CharacterHeader, CharacterKind
 from botc_solver.characters.one_of_two import OneOfTwoCharacterHeader
 from botc_solver.characters.tb_demon import ImpDescriptor
-from botc_solver.characters.tb_info import ChefDescriptor, EmpathDescriptor
+from botc_solver.characters.tb_info import ChefDescriptor, EmpathDescriptor, SlayerDescriptor, SlayerShot
 from botc_solver.characters.tb_minions import BaronDescriptor, ScarletWomanDescriptor, SpyDescriptor
 from botc_solver.characters.tb_outsiders import DrunkDescriptor, RecluseDescriptor
 from botc_solver.characters.util import CommonDescriptor, CommonHeader
@@ -11,13 +13,14 @@ from botc_solver.constraints.abilities import AbilityContext
 from botc_solver.constraints.actions import ActionContext
 from botc_solver.constraints.alignment import AlignmentContext
 from botc_solver.constraints.characters import CharacterContext
+from botc_solver.constraints.day_action import DayActionContext, DayAction, DayActionEffect
 from botc_solver.constraints.demon import DemonContext, DemonEffect
 from botc_solver.constraints.life import LifeContext
 from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.registration import RegistrationContext
 from botc_solver.constraints.script import ScriptContext
 from botc_solver.constraints.time import NightEffect, NightStep, TimeContext
-from botc_solver.game_context import GameContext
+from botc_solver.game_context import GameContext, GameElement
 
 
 def dummy_header_for(character: Character, kind: CharacterKind) -> CharacterHeader:
@@ -32,6 +35,21 @@ def headers_for(characters: Iterable[tuple[Character, CharacterKind]]) -> list[C
     return [dummy_header_for(c, k) for c, k in characters]
 
 
+class _PuzzleContext(GameElement, DayActionEffect):
+    def __init__(self, game_ctx: GameContext):
+        self._game_ctx = game_ctx
+
+    @cached_property
+    def _result(self):
+        return _make_puzzle_state(self._game_ctx)
+
+    def constraints(self) -> list[ExprRef]:
+        return self._result[0]
+
+    def day_actions(self) -> list[DayAction]:
+        return self._result[1]
+
+
 def weekly_puzzle_3a():
     context = GameContext()
 
@@ -40,7 +58,6 @@ def weekly_puzzle_3a():
         headers=(
             headers_for(
                 [
-                    (Character.SLAYER, CharacterKind.TOWNSFOLK),
                     (Character.SAINT, CharacterKind.OUTSIDER),
                     (Character.BUTLER, CharacterKind.OUTSIDER),
                 ]
@@ -51,6 +68,7 @@ def weekly_puzzle_3a():
                 OneOfTwoCharacterHeader(Character.INVESTIGATOR, CharacterKind.MINION),
                 CommonHeader(Character.CHEF, CharacterKind.TOWNSFOLK, ChefDescriptor),
                 CommonHeader(Character.EMPATH, CharacterKind.TOWNSFOLK, EmpathDescriptor),
+                CommonHeader(Character.SLAYER, CharacterKind.TOWNSFOLK, SlayerDescriptor),
                 CommonHeader(Character.RECLUSE, CharacterKind.OUTSIDER, RecluseDescriptor),
                 CommonHeader(Character.DRUNK, CharacterKind.OUTSIDER, DrunkDescriptor),
                 CommonHeader(Character.SPY, CharacterKind.MINION, SpyDescriptor),
@@ -70,6 +88,8 @@ def weekly_puzzle_3a():
     context.make_element(RegistrationContext)
     context.make_element(AbilityContext)
     context.make_element(ActionContext)
+    context.make_element(DayActionContext)
+    context.make_element(_PuzzleContext)
 
     context.seal()
 
@@ -78,14 +98,29 @@ def weekly_puzzle_3a():
     for constraint in context.constraints():
         solver.add(constraint)
 
-    solver.push()
+    print("running...")
+    check_result = solver.check()
+    print(check_result)
 
-    time_ctx = context[TimeContext]
-    player_ctx = context[PlayerContext]
-    character_ctx = context[CharacterContext]
-    action_ctx = context[ActionContext]
-    alignment_ctx = context[AlignmentContext]
-    registration_ctx = context[RegistrationContext]
+    if check_result == sat:
+        model = solver.model()
+
+        for player in context[PlayerContext].player_symbols:
+            print(
+                f"{player}: {model.eval(context[CharacterContext].character_of(context[TimeContext].setup_time(), player))}"
+            )
+    elif check_result == unknown:
+        print(solver.reason_unknown())
+
+
+def _make_puzzle_state(game_ctx: GameContext) -> tuple[list[ExprRef], list[DayAction]]:
+    time_ctx = game_ctx[TimeContext]
+    player_ctx = game_ctx[PlayerContext]
+    character_ctx = game_ctx[CharacterContext]
+    action_ctx = game_ctx[ActionContext]
+    alignment_ctx = game_ctx[AlignmentContext]
+    registration_ctx = game_ctx[RegistrationContext]
+    life_ctx = game_ctx[LifeContext]
 
     ReadSort = action_ctx.ReadSort
 
@@ -96,6 +131,8 @@ def weekly_puzzle_3a():
     Matthew = player_ctx.player_symbols[4]
     Oscar = player_ctx.player_symbols[5]
     Josh = player_ctx.player_symbols[6]
+
+    shot = SlayerShot(shooter=Me, target=Tom, time=time_ctx.day_start(1) + 1, killed=True)
 
     def claims_character(player: ExprRef, character: Character, read: ExprRef | None = None):
         return Implies(
@@ -131,11 +168,18 @@ def weekly_puzzle_3a():
             ReadSort.bool_read(False),
         ),
         claims_character(Josh, Character.EMPATH, ReadSort.int_read(0)),
-        # Slayer shot
         alignment_ctx.is_good(time_ctx.setup_time(), Me),
+        And(
+            life_ctx.is_alive_at(t, p) == If(p == Tom, t < shot.time, True)
+            for t in time_ctx.normal_times()
+            for p in player_ctx.player_symbols
+        ),
+        # Slayer shot
         character_ctx.character_of(time_ctx.day_start(1), Me) == character_ctx.symbol_for(Character.SLAYER),
         (
-            character_ctx.character_kind(registration_ctx.player_registered_character_at(time_ctx.day_start(1), Tom))
+            character_ctx.character_kind(
+                registration_ctx.player_registered_character_at(time_ctx.day_start(1), Tom)
+            )
             == character_ctx.symbol_for(CharacterKind.DEMON)
         ),
         Implies(
@@ -144,16 +188,7 @@ def weekly_puzzle_3a():
         ),
     ]
 
-    for constraint in puzzle_constraints:
-        solver.add(constraint)
+    return puzzle_constraints, [shot]
 
-    check_result = solver.check()
-    print(check_result)
-
-    if check_result == sat:
-        model = solver.model()
-
-        for player in player_ctx.player_symbols:
-            print(f"{player}: {model.eval(character_ctx.character_of(time_ctx.setup_time(), player))}")
-    elif check_result == unknown:
-        print(solver.reason_unknown())
+if __name__ == "__main__":
+    weekly_puzzle_3a()
