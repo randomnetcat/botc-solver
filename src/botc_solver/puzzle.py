@@ -15,6 +15,7 @@ from botc_solver.constraints.alignment import AlignmentContext
 from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.day_action import DayActionContext, DayAction, DayActionEffect
 from botc_solver.constraints.demon import DemonContext, DemonEffect
+from botc_solver.constraints.game_end import GameEndContext
 from botc_solver.constraints.life import LifeContext
 from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.registration import RegistrationContext
@@ -89,6 +90,7 @@ def weekly_puzzle_3a():
     context.make_element(AbilityContext)
     context.make_element(ActionContext)
     context.make_element(DayActionContext)
+    context.make_element(GameEndContext)
     context.make_element(_PuzzleContext)
 
     context.seal()
@@ -173,18 +175,6 @@ def _make_puzzle_state(game_ctx: GameContext) -> tuple[list[ExprRef], list[DayAc
             life_ctx.is_alive_at(t, p) == If(p == Tom, t < shot.time, True)
             for t in time_ctx.normal_times()
             for p in player_ctx.player_symbols
-        ),
-        # Slayer shot
-        character_ctx.character_of(time_ctx.day_start(1), Me) == character_ctx.symbol_for(Character.SLAYER),
-        (
-            character_ctx.character_kind(
-                registration_ctx.player_registered_character_at(time_ctx.day_start(1), Tom)
-            )
-            == character_ctx.symbol_for(CharacterKind.DEMON)
-        ),
-        Implies(
-            character_ctx.starting_character_of(Tom) == character_ctx.symbol_for(Character.IMP),
-            character_ctx.is_in_setup(Character.SCARLET_WOMAN),
         ),
     ]
 
