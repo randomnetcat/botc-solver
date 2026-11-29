@@ -119,13 +119,14 @@ class CharacterContext(GameElement):
                         Implies(
                             self.character_of(t, p) == self.symbol_for(descriptor.character()),
                             Or(
-                                self.believed_character_of(t, p) == candidate
+                                self._believed_character_of(t, p) == candidate
                                 for candidate in self.symbols_for(descriptor.eligible_believed_characters())
                             ),
                         )
                         for descriptor in self._script_ctx.character_descriptors()
                     ),
                 ),
+                patterns=[self._believed_character_of(t, p)],
             )
             for t in self._time_ctx.valid_times()
         ]
@@ -187,7 +188,13 @@ class CharacterContext(GameElement):
         }
 
         return [
-            ForAll([p], self._character_of(self._time_ctx.setup_time(), p) == self._starting_character_of(p)),
+            ForAll(
+                [p],
+                self._character_of(self._time_ctx.setup_time(), p) == self._starting_character_of(p),
+                patterns=[
+                    self._character_of(self._time_ctx.setup_time(), p),
+                ],
+            ),
             *(
                 ForAll(
                     [p],
@@ -197,6 +204,7 @@ class CharacterContext(GameElement):
                         self.CharacterChangeKind.new_character(change_by_time[t]),
                         self._character_of(t - 1, p),
                     ),
+                    patterns=[self._character_of(t, p)],
                 )
                 for t in self._time_ctx.normal_times()
             ),
