@@ -6,9 +6,9 @@ from botc_solver.character import Character, CharacterKind
 from botc_solver.character_descriptor import CharacterHeader
 from botc_solver.characters import priorities
 from botc_solver.characters.util import (
+    CommonDescriptor,
     FirstNightInfoCharacterDescriptor,
     OngoingNightInfoCharacterDescriptor,
-    CommonDescriptor,
 )
 from botc_solver.constraints.abilities import AbilityContext
 from botc_solver.constraints.characters import CharacterContext

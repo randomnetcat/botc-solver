@@ -5,7 +5,7 @@ from z3 import *
 from botc_solver.character import Character, CharacterKind, base_character_kind_counts_for
 from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.script import ScriptContext
-from botc_solver.constraints.time import TimeContext, Time
+from botc_solver.constraints.time import Time, TimeContext
 from botc_solver.constraints.util import single_present_value_from
 from botc_solver.game_context import GameContext, GameElement
 

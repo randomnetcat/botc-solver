@@ -9,7 +9,7 @@ from botc_solver.constraints.characters import CharacterChangeEffect, CharacterC
 from botc_solver.constraints.life import LifeContext
 from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.registration import RegistrationContext
-from botc_solver.constraints.time import TimeContext, Time
+from botc_solver.constraints.time import Time, TimeContext
 from botc_solver.game_context import GameContext
 
 

@@ -4,12 +4,11 @@ import typing
 from z3 import *
 
 from botc_solver.character import Character, CharacterKind
-from botc_solver.character_descriptor import CharacterHeader
-from botc_solver.character_descriptor import CharacterDescriptor
+from botc_solver.character_descriptor import CharacterDescriptor, CharacterHeader
 from botc_solver.constraints.abilities import AbilityContext
 from botc_solver.constraints.actions import ActionContext, ActionEffect
 from botc_solver.constraints.player import PlayerContext
-from botc_solver.constraints.time import NightEffect, NightStep, TimeContext, Time
+from botc_solver.constraints.time import NightEffect, NightStep, Time, TimeContext
 from botc_solver.game_context import GameContext
 
 

@@ -1,8 +1,7 @@
 import abc
-
 import itertools
 
-from botc_solver.game_context import GameElement, GameContext
+from botc_solver.game_context import GameContext, GameElement
 
 
 class DayAction(abc.ABC):

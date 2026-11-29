@@ -5,10 +5,10 @@ from botc_solver.character_descriptor import CharacterHeader
 from botc_solver.characters import priorities
 from botc_solver.characters.util import CommonDescriptor, NightCharacterDescriptorMixin
 from botc_solver.constraints.abilities import AbilityContext
-from botc_solver.constraints.characters import SetupEffect, CharacterContext
+from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.demon import DemonEffect
 from botc_solver.constraints.player import PlayerContext
-from botc_solver.constraints.time import NightEffect, TimeContext, Time
+from botc_solver.constraints.time import Time, TimeContext
 from botc_solver.game_context import GameContext
 
 

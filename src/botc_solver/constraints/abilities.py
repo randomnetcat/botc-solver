@@ -7,7 +7,7 @@ from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.life import LifeContext
 from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.script import ScriptContext
-from botc_solver.constraints.time import TimeContext, Time
+from botc_solver.constraints.time import Time, TimeContext
 from botc_solver.game_context import GameContext, GameElement
 
 

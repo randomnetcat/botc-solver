@@ -1,8 +1,9 @@
 # ty: ignore[unsupported-operator]
 import abc
 import dataclasses
+from collections.abc import Iterable
 from functools import cached_property
-from typing import NewType, Iterable
+from typing import NewType
 
 from z3 import *
 
