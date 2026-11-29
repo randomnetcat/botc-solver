@@ -60,7 +60,11 @@ class LifeContext(GameElement):
         return [
             ForAll([p], self._is_alive(self._time_ctx.setup_time(), p)),
             *(
-                ForAll([p], self._is_alive(t, p) == If(self.is_killed_at(t, p), False, self._is_alive(t - 1, p)))
+                ForAll(
+                    [p],
+                    self._is_alive(t, p) == If(self.is_killed_at(t, p), False, self._is_alive(t - 1, p)),
+                    patterns=[self._is_alive(t, p)],
+                )
                 for t in self._time_ctx.normal_times()
             ),
         ]
