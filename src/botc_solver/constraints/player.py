@@ -35,10 +35,10 @@ class PlayerContext(GameElement):
         )
 
     def constraints(self) -> list[ExprRef]:
-        a, b = Consts("a b", self.PlayerSort)
+        base_players = [*self.player_symbols]
+        rotated_players = [*base_players[1:], base_players[0]]
 
         return [
-            *[self.clockwise_neighbor_of(a) == b for a, b in zip(self.player_symbols, self.player_symbols[1:])],
-            self.clockwise_neighbor_of(self.player_symbols[-1]) == self.player_symbols[0],
-            ForAll([a, b], (self.clockwise_neighbor_of(a) == b) == (self.counterclockwise_neighbor_of(b) == a)),
+            *(self._clockwise_neighbor_of(a) == b, self._counterclockwise_neighbor_of(b) == a)
+            for a, b in zip(base_players, rotated_players)
         ]
