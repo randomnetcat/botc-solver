@@ -5,7 +5,8 @@ import typing
 
 from z3 import *
 
-from botc_solver.character import Character, CharacterDescriptor, CharacterHeader
+from botc_solver.character import Character
+from botc_solver.character_descriptor import CharacterDescriptor, CharacterHeader
 from botc_solver.game_context import GameContext, GameElement
 
 

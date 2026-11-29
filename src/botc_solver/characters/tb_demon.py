@@ -1,13 +1,14 @@
 from z3 import *
 
-from botc_solver.character import CharacterHeader, Character
+from botc_solver.character import Character
+from botc_solver.character_descriptor import CharacterHeader
 from botc_solver.characters import priorities
 from botc_solver.characters.util import CommonDescriptor, NightCharacterDescriptorMixin
 from botc_solver.constraints.abilities import AbilityContext
 from botc_solver.constraints.characters import SetupEffect, CharacterContext
 from botc_solver.constraints.demon import DemonEffect
 from botc_solver.constraints.player import PlayerContext
-from botc_solver.constraints.time import NightEffect, TimeContext
+from botc_solver.constraints.time import NightEffect, TimeContext, Time
 from botc_solver.game_context import GameContext
 
 
@@ -25,7 +26,7 @@ class ImpDescriptor(CommonDescriptor, NightCharacterDescriptorMixin, DemonEffect
     def night_priority(self, *, first_night: bool) -> int:
         return priorities.TB_DEMON_PRIORITY
 
-    def attempted_demon_kill_at(self, time: ExprRef, target: ExprRef) -> ExprRef:
+    def attempted_demon_kill_at(self, time: Time, target: ExprRef) -> ExprRef:
         return And(
             Not(self._time_ctx.is_first_night(time)),
             self._is_time_for_step(time, 0),

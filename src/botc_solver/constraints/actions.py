@@ -2,12 +2,12 @@ from z3 import *
 
 from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.player import PlayerContext
-from botc_solver.constraints.time import TimeContext
+from botc_solver.constraints.time import TimeContext, Time
 from botc_solver.game_context import GameContext, GameElement
 
 
 class ActionEffect:
-    def caused_read(self, time: ExprRef, player: ExprRef) -> ExprRef | None:
+    def caused_read(self, time: Time, player: ExprRef) -> ExprRef | None:
         """
         Get an expression that evaluates to a ReadSort if this ability causes the given player to read something at the
         given time, or ReadSort.no_read (or None) otherwise.
@@ -16,7 +16,7 @@ class ActionEffect:
         """
         return None
 
-    def caused_selection(self, time: ExprRef, player: ExprRef) -> ExprRef | None:
+    def caused_selection(self, time: Time, player: ExprRef) -> ExprRef | None:
         """
         Get an expression that evaluates to a SelectionSort if this ability causes the given player to make a choice
         at the given time, or SelectionSort.no_selection (or None) otherwise.
@@ -81,34 +81,32 @@ class ActionContext(GameElement):
         self._player_selection = Function("player_selection", TimeSort, PlayerSort, self.SelectionSort)
         self._player_read = Function("player_read", TimeSort, PlayerSort, self.ReadSort)
 
-    def player_read(self, time: ExprRef, player: ExprRef) -> ExprRef:
-        return If(
-            self._time_ctx.is_normal_time(time),
-            _single_value_from(
-                [
-                    expr
-                    for expr in (
-                        effect.caused_read(time, player) for effect in self._game_ctx.all_effects_for(ActionEffect)
-                    )
-                    if expr is not None
-                ],
-                absent=self.ReadSort.no_read,
-            ),
-            self.ReadSort.no_read,
+    def player_read(self, time: Time, player: ExprRef) -> ExprRef:
+        if not self._time_ctx.is_normal_time(time):
+            return self.ReadSort.no_read
+
+        return _single_value_from(
+            [
+                expr
+                for expr in (
+                    effect.caused_read(time, player) for effect in self._game_ctx.all_effects_for(ActionEffect)
+                )
+                if expr is not None
+            ],
+            absent=self.ReadSort.no_read,
         )
 
-    def player_selection(self, time: ExprRef, player: ExprRef) -> ExprRef:
-        return If(
-            self._time_ctx.is_normal_time(time),
-            _single_value_from(
-                [
-                    expr
-                    for expr in (
-                        effect.caused_selection(time, player) for effect in self._game_ctx.all_effects_for(ActionEffect)
-                    )
-                    if expr is not None
-                ],
-                absent=self.SelectionSort.no_selection,
-            ),
-            self.SelectionSort.no_selection,
+    def player_selection(self, time: Time, player: ExprRef) -> ExprRef:
+        if not self._time_ctx.is_normal_time(time):
+            return self.SelectionSort.no_selection
+
+        return _single_value_from(
+            [
+                expr
+                for expr in (
+                effect.caused_selection(time, player) for effect in self._game_ctx.all_effects_for(ActionEffect)
+            )
+                if expr is not None
+            ],
+            absent=self.SelectionSort.no_selection,
         )

@@ -3,11 +3,13 @@ import typing
 
 from z3 import *
 
-from botc_solver.character import Character, CharacterDescriptor, CharacterHeader, CharacterKind
+from botc_solver.character import Character, CharacterKind
+from botc_solver.character_descriptor import CharacterHeader
+from botc_solver.character_descriptor import CharacterDescriptor
 from botc_solver.constraints.abilities import AbilityContext
 from botc_solver.constraints.actions import ActionContext, ActionEffect
 from botc_solver.constraints.player import PlayerContext
-from botc_solver.constraints.time import NightEffect, NightStep, TimeContext
+from botc_solver.constraints.time import NightEffect, NightStep, TimeContext, Time
 from botc_solver.game_context import GameContext
 
 
@@ -42,7 +44,7 @@ class CommonDescriptor(CharacterDescriptor):
 
 
 class NightCharacterDescriptorMixin(CharacterDescriptor, NightEffect):
-    def _is_time_for_step(self, time: ExprRef, step: int):
+    def _is_time_for_step(self, time: Time, step: int):
         return self._game_ctx[TimeContext].is_time_for_night_step(
             time, NightStep(character=self.character(), index=step)
         )
@@ -89,28 +91,32 @@ class CommonInfoCharacterDescriptor(NightCharacterDescriptorMixin, CommonDescrip
         """
 
     @abc.abstractmethod
-    def _is_correct_read(self, time: ExprRef, reader: ExprRef, read: ExprRef) -> ExprRef:
+    def _is_correct_read(self, time: Time, reader: ExprRef, read: ExprRef) -> ExprRef:
         """Get a boolean expression indicating whether a read is correct at a given time and for a given player."""
         ...
 
     def _possible_read_constraint(self, read_fn):
-        t = Const("t", self._time_ctx.TimeSort)
         p = Const("p", self._player_ctx.PlayerSort)
 
-        return ForAll([t, p], self._is_well_formed_read(read_fn(t, p)), patterns=[read_fn(t, p)])
+        return And(
+            ForAll([p], self._is_well_formed_read(read_fn(t, p)), patterns=[read_fn(t, p)])
+            for t in self._time_ctx.normal_times()
+        )
 
     def _correct_read_constraint(self):
-        time = Const("time", self._time_ctx.TimeSort)
         reader = Const("reader", self._player_ctx.PlayerSort)
 
-        return ForAll([time, reader], self._is_correct_read(time, reader, self._real_read(time, reader)))
+        return And(
+            ForAll([reader], self._is_correct_read(t, reader, self._real_read(t, reader)))
+            for t in self._time_ctx.normal_times()
+        )
 
     @abc.abstractmethod
-    def _is_read_time(self, time: ExprRef) -> ExprRef:
+    def _is_read_time(self, time: Time) -> ExprRef:
         """Returns a boolean expression for whether this ability reads at the specified time."""
         ...
 
-    def caused_read(self, time: ExprRef, player: ExprRef) -> ExprRef | None:
+    def caused_read(self, time: Time, player: ExprRef) -> ExprRef | None:
         return If(
             And(self._is_read_time(time), self._ability_ctx.has_believed_ability(time, player, self.character())),
             If(
@@ -130,7 +136,7 @@ class CommonInfoCharacterDescriptor(NightCharacterDescriptorMixin, CommonDescrip
 
 
 class FirstNightInfoCharacterDescriptor(CommonInfoCharacterDescriptor, abc.ABC):
-    def _is_read_time(self, time: ExprRef) -> ExprRef:
+    def _is_read_time(self, time: Time) -> ExprRef:
         # TODO simplifying assumption: cannot be created mid-game
         return And(
             self._is_time_for_step(time, 0),
@@ -139,5 +145,5 @@ class FirstNightInfoCharacterDescriptor(CommonInfoCharacterDescriptor, abc.ABC):
 
 
 class OngoingNightInfoCharacterDescriptor(CommonInfoCharacterDescriptor, abc.ABC):
-    def _is_read_time(self, time: ExprRef) -> ExprRef:
+    def _is_read_time(self, time: Time) -> ExprRef:
         return self._is_time_for_step(time, 0)

@@ -2,7 +2,8 @@ from functools import cached_property
 
 from z3 import *
 
-from botc_solver.character import Character, CharacterHeader, CharacterKind
+from botc_solver.character import Character, CharacterKind
+from botc_solver.character_descriptor import CharacterHeader
 from botc_solver.characters.one_of_two import OneOfTwoCharacterHeader
 from botc_solver.characters.tb_demon import ImpDescriptor
 from botc_solver.characters.tb_info import ChefDescriptor, EmpathDescriptor, SlayerDescriptor, SlayerShot
@@ -135,7 +136,7 @@ def _make_puzzle_state(game_ctx: GameContext) -> tuple[list[ExprRef], list[DayAc
     Matt = player_ctx.player_symbols[6]
     Fraser = player_ctx.player_symbols[7]
 
-    shot = SlayerShot(shooter=Me, target=Anna, time=time_ctx.day_start(1) + 1, killed=True)
+    shot = SlayerShot(shooter=Me, target=Anna, time=time_ctx.day_action_time(1, 1), killed=True)
 
     def claims_character(player: ExprRef, character: Character, read: ExprRef | None = None):
         return Implies(

@@ -3,13 +3,13 @@ import abc
 from z3 import *
 
 from botc_solver.constraints.player import PlayerContext
-from botc_solver.constraints.time import TimeContext
+from botc_solver.constraints.time import TimeContext, Time
 from botc_solver.game_context import GameContext, GameElement
 
 
 class LifeEffect(abc.ABC):
     @abc.abstractmethod
-    def player_killed_at(self, time: ExprRef, player: ExprRef): ...
+    def player_killed_at(self, time: Time, player: ExprRef): ...
 
 
 class LifeContext(GameElement):
@@ -32,22 +32,22 @@ class LifeContext(GameElement):
 
         return expr
 
-    def is_alive_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def is_alive_at(self, time: Time, player: ExprRef) -> ExprRef:
         return self._is_alive(self._time_ctx.clamp_time(time), player)
 
-    def is_killed_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def is_killed_at(self, time: Time, player: ExprRef) -> ExprRef:
         return And(
             self._time_ctx.is_normal_time(time),
             Or(effect.player_killed_at(time, player) for effect in self._game_ctx.all_effects_for(LifeEffect)),
         )
 
-    def clockwise_living_neighbor_of(self, time: ExprRef, player: ExprRef):
+    def clockwise_living_neighbor_of(self, time: Time, player: ExprRef):
         return self._living_neighbor_of(self._time_ctx.clamp_time(time), player, backwards_step=self._player_ctx.counterclockwise_neighbor_of)
 
-    def counterclockwise_living_neighbor_of(self, time: ExprRef, player: ExprRef):
+    def counterclockwise_living_neighbor_of(self, time: Time, player: ExprRef):
         return self._living_neighbor_of(self._time_ctx.clamp_time(time), player, backwards_step=self._player_ctx.clockwise_neighbor_of)
 
-    def living_player_count_at(self, time: ExprRef) -> ExprRef:
+    def living_player_count_at(self, time: Time) -> ExprRef:
         return Sum(If(self.is_alive_at(time, p), 1, 0) for p in self._player_ctx.player_symbols)
 
     def _life_constraints(self):

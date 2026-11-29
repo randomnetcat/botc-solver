@@ -5,7 +5,7 @@ from botc_solver.constraints.alignment import AlignmentContext
 from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.script import ScriptContext
-from botc_solver.constraints.time import TimeContext
+from botc_solver.constraints.time import TimeContext, Time
 from botc_solver.game_context import GameContext, GameElement
 
 
@@ -31,22 +31,21 @@ class RegistrationContext(GameElement):
             self._alignment_ctx.AlignmentSort,
         )
 
-    def player_registered_character_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def player_registered_character_at(self, time: Time, player: ExprRef) -> ExprRef:
         return self._character_registers_as(time, player)
 
-    def player_registered_alignment_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def player_registered_alignment_at(self, time: Time, player: ExprRef) -> ExprRef:
         return self._alignment_registers_as(time, player)
 
-    def player_registers_evil_at(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def player_registers_evil_at(self, time: Time, player: ExprRef) -> ExprRef:
         return self.player_registered_alignment_at(time, player) == self._alignment_ctx.symbol_for(Alignment.EVIL)
 
     def constraints(self) -> list[ExprRef]:
-        t = Const("t", self._time_ctx.TimeSort)
         p = Const("p", self._player_ctx.PlayerSort)
 
         return [
             ForAll(
-                [t, p],
+                [p],
                 And(
                     # TODO fix simplifying assumption: a character cannot cause a different player to misregister
                     Implies(
@@ -64,4 +63,5 @@ class RegistrationContext(GameElement):
                     for descriptor in self._script_ctx.character_descriptors()
                 ),
             )
+            for t in self._time_ctx.valid_times()
         ]

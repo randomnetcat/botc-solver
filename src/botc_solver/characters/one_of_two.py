@@ -1,11 +1,13 @@
 from z3 import *
 
-from botc_solver.character import Character, CharacterHeader, CharacterKind
+from botc_solver.character import Character, CharacterKind
+from botc_solver.character_descriptor import CharacterHeader
 from botc_solver.characters import priorities
 from botc_solver.characters.util import CommonHeader, FirstNightInfoCharacterDescriptor
 from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.registration import RegistrationContext
+from botc_solver.constraints.time import Time
 from botc_solver.game_context import GameContext
 
 
@@ -66,7 +68,7 @@ class _OneOfTwoDescriptor(FirstNightInfoCharacterDescriptor):
             ),
         )
 
-    def _is_correct_read(self, time: ExprRef, reader: ExprRef, read: ExprRef):
+    def _is_correct_read(self, time: Time, reader: ExprRef, read: ExprRef):
         return And(
             Implies(
                 self._RawReadSort.is_one_of_two(read),

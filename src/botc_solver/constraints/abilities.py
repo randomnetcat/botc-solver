@@ -7,13 +7,13 @@ from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.life import LifeContext
 from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.script import ScriptContext
-from botc_solver.constraints.time import TimeContext
+from botc_solver.constraints.time import TimeContext, Time
 from botc_solver.game_context import GameContext, GameElement
 
 
 class DroisonEffect(abc.ABC):
     @abc.abstractmethod
-    def adds_droison_to(self, time: ExprRef, player: ExprRef) -> ExprRef: ...
+    def adds_droison_to(self, time: Time, player: ExprRef) -> ExprRef: ...
 
 
 class AbilityContext(GameElement):
@@ -29,7 +29,7 @@ class AbilityContext(GameElement):
             "player_droisoned", self._time_ctx.TimeSort, self._player_ctx.PlayerSort, BoolSort()
         )
 
-    def player_is_droisoned(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def player_is_droisoned(self, time: Time, player: ExprRef) -> ExprRef:
         return Or(
             effect.adds_droison_to(time=time, player=player) for effect in self._game_ctx.all_effects_for(DroisonEffect)
         )
@@ -37,13 +37,13 @@ class AbilityContext(GameElement):
     def _ability_survives_death(self, character: Character) -> bool:
         return self._script_ctx.character_descriptor_for(character).ability_survives_death()
 
-    def has_believed_ability(self, time: ExprRef, player: ExprRef, character: Character):
+    def has_believed_ability(self, time: Time, player: ExprRef, character: Character):
         return And(
             self._character_ctx.believed_character_of(time, player) == self._character_ctx.symbol_for(character),
             Or(self._life_ctx.is_alive_at(time, player), self._ability_survives_death(character)),
         )
 
-    def has_real_ability(self, time: ExprRef, player: ExprRef, character: Character):
+    def has_real_ability(self, time: Time, player: ExprRef, character: Character):
         return And(
             self._character_ctx.character_of(time, player) == self._character_ctx.symbol_for(character),
             Not(self.player_is_droisoned(time, player)),

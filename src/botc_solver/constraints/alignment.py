@@ -3,6 +3,7 @@ from z3 import *
 from botc_solver.character import Alignment, CharacterKind, character_kind_alignment
 from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.player import PlayerContext
+from botc_solver.constraints.time import Time
 from botc_solver.game_context import GameContext, GameElement
 
 
@@ -20,7 +21,7 @@ class AlignmentContext(GameElement):
     def symbol_for(self, alignment: Alignment) -> ExprRef:
         return self._symbol_for[alignment]
 
-    def player_alignment(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def player_alignment(self, time: Time, player: ExprRef) -> ExprRef:
         player_kind = self._character_ctx.character_kind_of(time, player)
 
         # This default should be unreachable, but we'll just assume that it's GOOD.
@@ -36,8 +37,8 @@ class AlignmentContext(GameElement):
 
         return value
 
-    def is_good(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def is_good(self, time: Time, player: ExprRef) -> ExprRef:
         return self.player_alignment(time, player) == self.good_symbol
 
-    def is_evil(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def is_evil(self, time: Time, player: ExprRef) -> ExprRef:
         return self.player_alignment(time, player) == self.evil_symbol

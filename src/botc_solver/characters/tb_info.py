@@ -2,7 +2,8 @@ import dataclasses
 
 from z3 import *
 
-from botc_solver.character import CharacterHeader, Character, CharacterKind
+from botc_solver.character import Character, CharacterKind
+from botc_solver.character_descriptor import CharacterHeader
 from botc_solver.characters import priorities
 from botc_solver.characters.util import FirstNightInfoCharacterDescriptor, OngoingNightInfoCharacterDescriptor, \
     CommonDescriptor
@@ -11,6 +12,7 @@ from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.day_action import DayAction, DayActionContext
 from botc_solver.constraints.life import LifeContext, LifeEffect
 from botc_solver.constraints.registration import RegistrationContext
+from botc_solver.constraints.time import Time
 from botc_solver.game_context import GameContext
 
 
@@ -22,7 +24,7 @@ class ChefDescriptor(FirstNightInfoCharacterDescriptor):
     def _is_well_formed_read(self, read: ExprRef) -> ExprRef:
         return read >= IntVal(0)
 
-    def _is_correct_read(self, time: ExprRef, reader: ExprRef, read: ExprRef) -> ExprRef:
+    def _is_correct_read(self, time: Time, reader: ExprRef, read: ExprRef) -> ExprRef:
         return read == Sum(
             If(
                 And(
@@ -51,7 +53,7 @@ class EmpathDescriptor(OngoingNightInfoCharacterDescriptor):
     def _is_well_formed_read(self, read: ExprRef) -> ExprRef:
         return And(read >= IntVal(0), read <= IntVal(2))
 
-    def _is_correct_read(self, time: ExprRef, reader: ExprRef, read: ExprRef) -> ExprRef:
+    def _is_correct_read(self, time: Time, reader: ExprRef, read: ExprRef) -> ExprRef:
         # return BoolVal(True)
         first_neighbor = self._life_ctx.clockwise_living_neighbor_of(time, reader)
         second_neighbor = self._life_ctx.counterclockwise_living_neighbor_of(time, reader)
@@ -83,7 +85,7 @@ class EmpathDescriptor(OngoingNightInfoCharacterDescriptor):
 class SlayerShot(DayAction):
     shooter: ExprRef
     target: ExprRef
-    time: ExprRef
+    time: Time
     killed: bool
 
 
@@ -101,13 +103,13 @@ class SlayerDescriptor(CommonDescriptor, LifeEffect):
     def _shots(self):
         return self._day_action_ctx.day_actions_for(SlayerShot)
 
-    def player_killed_at(self, time: ExprRef, player: ExprRef):
+    def player_killed_at(self, time: Time, player: ExprRef):
         return Or(
             And(shot.killed, shot.time == time, shot.target == player)
             for shot in self._shots()
         )
 
-    def _would_have_killed(self, time: ExprRef, shooter: ExprRef, target: ExprRef):
+    def _would_have_killed(self, time: Time, shooter: ExprRef, target: ExprRef):
         return And(
             self._ability_ctx.has_real_ability(time, shooter, Character.SLAYER),
             self._character_ctx.character_kind(

@@ -2,6 +2,7 @@
 import abc
 import dataclasses
 from functools import cached_property
+from typing import NewType, Iterable
 
 from z3 import *
 
@@ -31,13 +32,20 @@ class NightStep:
     index: int
 
 
-def _make_block_sort() -> DatatypeSortRef:
-    result = Datatype("TimeBlock")
-    result.declare("setup")
-    result.declare("night", ("night_number", IntSort()))
-    result.declare("day", ("day_number", IntSort()))
+SetupBlock = sentinel("SetupBlock")
 
-    return result.create()
+
+@dataclasses.dataclass(frozen=True)
+class NightBlock:
+    night_number: int
+
+
+@dataclasses.dataclass(frozen=True)
+class DayBlock:
+    day_number: int
+
+
+type TimeBlock = SetupBlock | NightBlock | DayBlock
 
 
 @dataclasses.dataclass(frozen=True)
@@ -50,16 +58,25 @@ class _LateState:
     day_length: int
 
 
+Time = NewType("Time", int)
+
+
+def _as_time(value: int) -> Time:
+    if not isinstance(value, int):
+        raise TypeError(f"Expected int, but got: {value!r}")
+
+    return Time(value)
+
+
 class TimeContext(GameElement):
     def __init__(self, game_ctx: GameContext, current_day: int):
         self._game_ctx = game_ctx
         self._player_ctx = self._game_ctx[PlayerContext]
 
         self.TimeSort = IntSort()
-        self.TimeBlockSort: Any = _make_block_sort()
 
-        self._setup_time = IntVal(-1)
-        self._n1_start_time = IntVal(0)
+        self._setup_time = _as_time(-1)
+        self._n1_start_time = _as_time(0)
 
         self._current_day = current_day
 
@@ -98,116 +115,124 @@ class TimeContext(GameElement):
             day_length=self._player_ctx.num_players * 2 + 1,
         )
 
-    def setup_time(self) -> ExprRef:
+    def setup_time(self) -> Time:
         return self._setup_time
 
-    def night_start(self, night: int | ExprRef) -> ExprRef:
-        return If(
-            night < 1,
-            self.setup_time(),
-            If(
-                night == 1,
-                self._n1_start_time,
-                self._n1_start_time
-                + self._late_state.first_night_length
-                + (night - 1) * self._late_state.day_length
-                + (night - 2) * self._late_state.later_night_length,
-            ),
+    def night_start(self, night: int) -> Time:
+        if night < 1:
+            return self.setup_time()
+
+        if night == 1:
+            return self._n1_start_time
+
+        return _as_time(
+            self._n1_start_time
+            + self._late_state.first_night_length
+            + (night - 1) * self._late_state.day_length
+            + (night - 2) * self._late_state.later_night_length
         )
 
-    def day_start(self, day: int | ExprRef):
-        return If(
-            day < 1,
-            self.setup_time(),
-            If(
-                day == 1,
-                self.night_start(night=day) + self._late_state.first_night_length,
-                self.night_start(night=day) + self._late_state.later_night_length,
-            ),
-        )
+    def day_start(self, day: int) -> Time:
+        if day < 1:
+            return self.setup_time()
 
-    def time_block_for(self, time: ExprRef) -> ExprRef:
+        if day == 1:
+            return _as_time(self.night_start(night=day) + self._late_state.first_night_length)
+
+        return _as_time(self.night_start(night=day) + self._late_state.later_night_length)
+
+    def day_action_time(self, day: int, step: int):
+        if step <= 0:
+            raise ValueError(f"Expected positive step: {step}")
+
+        if step >= self._late_state.day_length:
+            raise ValueError(f"Step {step} is not within day of length {self._late_state.day_length}")
+
+        return _as_time(self.day_start(day) + step)
+
+    def time_block_for(self, time: Time) -> TimeBlock:
+        if time < self.night_start(1):
+            return SetupBlock
+
+        if time < self.day_start(1):
+            return NightBlock(1)
+
+        if time < self.night_start(2):
+            return DayBlock(1)
+
         full_later_day_length = self._late_state.later_night_length + self._late_state.day_length
         offset_from_n2 = time - self.night_start(2)
 
-        return If(
-            time < self._n1_start_time,
-            self.TimeBlockSort.setup,
-            If(
-                time < self.day_start(1),
-                self.TimeBlockSort.night(1),
-                If(
-                    time < self.night_start(2),
-                    self.TimeBlockSort.day(1),
-                    If(
-                        offset_from_n2 % full_later_day_length < self._late_state.later_night_length,
-                        self.TimeBlockSort.night(2 + offset_from_n2 / full_later_day_length),
-                        self.TimeBlockSort.day(2 + offset_from_n2 / full_later_day_length),
-                    ),
-                ),
-            ),
+        return (
+            NightBlock(2 + offset_from_n2 // full_later_day_length)
+            if offset_from_n2 % full_later_day_length < self._late_state.later_night_length
+            else DayBlock(2 + offset_from_n2 // full_later_day_length)
         )
 
-    def next_day_start_after(self, time: ExprRef) -> ExprRef:
+    def next_day_start_after(self, time: Time) -> Time:
         block = self.time_block_for(time)
 
-        return If(
-            self.TimeBlockSort.is_night(block),
-            self.day_start(self.TimeBlockSort.night_number(block)),
-            If(
-                self.TimeBlockSort.is_day(block),
-                self.day_start(self.TimeBlockSort.day_number(block) + 1),
-                self.day_start(1),
-            ),
-        )
+        if isinstance(block, NightBlock):
+            return self.day_start(block.night_number)
 
-    def is_first_night(self, time: ExprRef):
-        return And(time >= self.night_start(1), time < self.day_start(1))
+        if isinstance(block, DayBlock):
+            return self.day_start(block.day_number + 1)
 
-    def is_time_for_night_step(self, time: ExprRef, step: NightStep):
+        return self.day_start(1)
+
+    def is_first_night(self, time: Time) -> bool:
+        return (time >= self.night_start(1)) and (time < self.day_start(1))
+
+    def is_time_for_night_step(self, time: Time, step: NightStep):
+        if time >= self.current_time():
+            return False
+
         first_night_index = self._late_state.first_night_steps.index(step)
         later_night_index = self._late_state.later_night_steps.index(step)
 
         time_block = self.time_block_for(time)
 
-        return And(
-            time < self.current_time(),
-            Or(
-                time == self.night_start(1) + IntVal(first_night_index),
-                And(
-                    time >= self.night_start(2),
-                    self.TimeBlockSort.is_night(time_block),
-                    (time == (self.night_start(self.TimeBlockSort.night_number(time_block)) + later_night_index)),
-                ),
-            ),
+        if time == _as_time(self.night_start(1) + first_night_index):
+            return True
+
+        return (
+            (time >= self.night_start(2))
+            and (isinstance(time_block, NightBlock))
+            and (time == _as_time(self.night_start(time_block.night_number) + later_night_index))
         )
 
-    def night_step_time(self, night: int | ExprRef, step: NightStep) -> ExprRef:
+    def night_step_time(self, night: int, step: NightStep) -> Time:
         first_night_index = self._late_state.first_night_steps.index(step)
         later_night_index = self._late_state.later_night_steps.index(step)
 
-        return If(
-            night == 1,
-            self.night_start(1) + first_night_index,
-            self.night_start(night) + later_night_index,
-        )
+        if night == 1:
+            return _as_time(self.night_start(1) + first_night_index)
 
-    def current_time(self) -> ExprRef:
-        return self.day_start(self._current_day) + (self._late_state.day_length - 1)
+        return _as_time(self.night_start(night) + later_night_index)
 
-    def normal_times(self):
-        return range(simplify(self.current_time()).as_long())
+    def current_time(self) -> Time:
+        return _as_time(self.day_start(self._current_day) + (self._late_state.day_length - 1))
 
-    def is_normal_time(self, time: ExprRef) -> ExprRef:
-        return And(time > self.setup_time(), time < self.current_time())
+    def normal_times(self) -> Iterable[Time]:
+        return [_as_time(t) for t in range(self.current_time())]
 
-    def clamp_time(self, time: ExprRef) -> ExprRef:
-        return If(
-            time <= self.setup_time(),
-            self.setup_time(),
-            If(
-                time >= self.current_time(),
-                self.current_time() - 1,
-                time,
-            ),
-        )
+    def valid_times(self) -> Iterable[Time]:
+        return [self.setup_time(), *self.normal_times()]
+
+    def is_normal_time(self, time: Time) -> bool:
+        return (time > self.setup_time()) and (time < self.current_time())
+
+    def clamp_time(self, time: Time) -> Time:
+        if time <= self.setup_time():
+            return self.setup_time()
+
+        if time >= self.current_time():
+            return _as_time(self.current_time() - 1)
+
+        return time
+
+    def step_before(self, time: Time) -> Time:
+        if time <= self.setup_time():
+            raise ValueError(f"No time exists before: {time}")
+
+        return _as_time(time - 1)

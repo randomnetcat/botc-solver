@@ -5,7 +5,7 @@ from z3 import *
 from botc_solver.character import Character, CharacterKind, base_character_kind_counts_for
 from botc_solver.constraints.player import PlayerContext
 from botc_solver.constraints.script import ScriptContext
-from botc_solver.constraints.time import TimeContext
+from botc_solver.constraints.time import TimeContext, Time
 from botc_solver.constraints.util import single_present_value_from
 from botc_solver.game_context import GameContext, GameElement
 
@@ -23,7 +23,7 @@ class SetupEffect:
 
 class CharacterChangeEffect(abc.ABC):
     @abc.abstractmethod
-    def change_at(self, time: ExprRef, player: ExprRef) -> ExprRef: ...
+    def change_at(self, time: Time, player: ExprRef) -> ExprRef: ...
 
 
 class CharacterContext(GameElement):
@@ -86,13 +86,13 @@ class CharacterContext(GameElement):
     def is_in_setup(self, character: Character) -> ExprRef:
         return Or(self.starting_character_of(p) == self.symbol_for(character) for p in self._player_ctx.player_symbols)
 
-    def character_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def character_of(self, time: Time, player: ExprRef) -> ExprRef:
         return self._character_of(self._time_ctx.clamp_time(time), player)
 
-    def believed_character_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def believed_character_of(self, time: Time, player: ExprRef) -> ExprRef:
         return self._believed_character_of(self._time_ctx.clamp_time(time), player)
 
-    def character_kind_of(self, time: ExprRef, player: ExprRef) -> ExprRef:
+    def character_kind_of(self, time: Time, player: ExprRef) -> ExprRef:
         return self._kind_of_character(self.character_of(time, player))
 
     # TODO fix names
@@ -106,26 +106,28 @@ class CharacterContext(GameElement):
         return Or(self.character_of(setup_time, p) == symbol for p in self._player_ctx.player_symbols)
 
     def _believed_character_constraint(self):
-        t = Const("t", self._time_ctx.TimeSort)
         p = Const("p", self._player_ctx.PlayerSort)
 
-        return ForAll(
-            [t, p],
-            And(
-                # Each player must always believe themself to be something eligible for their character.
-                # For instance, a Drunk must always believe themself to be a Townsfolk, and an Imp must always
-                # believe themself to be an Imp.
+        return And(
+            ForAll(
+                [p],
                 And(
-                    Implies(
-                        self.character_of(t, p) == self.symbol_for(descriptor.character()),
-                        Or(
-                            self.believed_character_of(t, p) == candidate
-                            for candidate in self.symbols_for(descriptor.eligible_believed_characters())
-                        ),
-                    )
-                    for descriptor in self._script_ctx.character_descriptors()
+                    # Each player must always believe themself to be something eligible for their character.
+                    # For instance, a Drunk must always believe themself to be a Townsfolk, and an Imp must always
+                    # believe themself to be an Imp.
+                    And(
+                        Implies(
+                            self.character_of(t, p) == self.symbol_for(descriptor.character()),
+                            Or(
+                                self.believed_character_of(t, p) == candidate
+                                for candidate in self.symbols_for(descriptor.eligible_believed_characters())
+                            ),
+                        )
+                        for descriptor in self._script_ctx.character_descriptors()
+                    ),
                 ),
-            ),
+            )
+            for t in self._time_ctx.valid_times()
         )
 
     def _initially_distinct_constraint(self):
@@ -178,7 +180,7 @@ class CharacterContext(GameElement):
 
         change_by_time = {
             t: single_present_value_from(
-                [effect.change_at(IntVal(t), p) for effect in self._game_ctx.all_effects_for(CharacterChangeEffect)],
+                [effect.change_at(t, p) for effect in self._game_ctx.all_effects_for(CharacterChangeEffect)],
                 absent=self.CharacterChangeKind.unchanged,
             )
             for t in self._time_ctx.normal_times()
