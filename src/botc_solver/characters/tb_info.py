@@ -5,8 +5,11 @@ from z3 import *
 from botc_solver.character import Character, CharacterKind
 from botc_solver.character_descriptor import CharacterHeader
 from botc_solver.characters import priorities
-from botc_solver.characters.util import FirstNightInfoCharacterDescriptor, OngoingNightInfoCharacterDescriptor, \
-    CommonDescriptor
+from botc_solver.characters.util import (
+    FirstNightInfoCharacterDescriptor,
+    OngoingNightInfoCharacterDescriptor,
+    CommonDescriptor,
+)
 from botc_solver.constraints.abilities import AbilityContext
 from botc_solver.constraints.characters import CharacterContext
 from botc_solver.constraints.day_action import DayAction, DayActionContext
@@ -104,17 +107,13 @@ class SlayerDescriptor(CommonDescriptor, LifeEffect):
         return self._day_action_ctx.day_actions_for(SlayerShot)
 
     def player_killed_at(self, time: Time, player: ExprRef):
-        return Or(
-            And(shot.killed, shot.time == time, shot.target == player)
-            for shot in self._shots()
-        )
+        return Or(And(shot.killed, shot.time == time, shot.target == player) for shot in self._shots())
 
     def _would_have_killed(self, time: Time, shooter: ExprRef, target: ExprRef):
         return And(
             self._ability_ctx.has_real_ability(time, shooter, Character.SLAYER),
-            self._character_ctx.character_kind(
-                self._registration_ctx.player_registered_character_at(time, target)
-            ) == self._character_ctx.symbol_for(CharacterKind.DEMON)
+            self._character_ctx.character_kind(self._registration_ctx.player_registered_character_at(time, target))
+            == self._character_ctx.symbol_for(CharacterKind.DEMON),
         )
 
     def constraints(self) -> list[ExprRef]:

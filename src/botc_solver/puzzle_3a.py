@@ -181,5 +181,6 @@ def _make_puzzle_state(game_ctx: GameContext) -> tuple[list[ExprRef], list[DayAc
 
     return puzzle_constraints, [shot]
 
+
 if __name__ == "__main__":
     weekly_puzzle_3a()

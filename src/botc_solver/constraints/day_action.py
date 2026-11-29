@@ -11,8 +11,7 @@ class DayAction(abc.ABC):
 
 class DayActionEffect(abc.ABC):
     @abc.abstractmethod
-    def day_actions(self) -> list[DayAction]:
-        ...
+    def day_actions(self) -> list[DayAction]: ...
 
 
 class DayActionContext(GameElement):
@@ -20,9 +19,7 @@ class DayActionContext(GameElement):
         self._game_ctx = game_ctx
 
     def _all_actions(self):
-        return itertools.chain.from_iterable(
-            e.day_actions() for e in self._game_ctx.all_effects_for(DayActionEffect)
-        )
+        return itertools.chain.from_iterable(e.day_actions() for e in self._game_ctx.all_effects_for(DayActionEffect))
 
     def day_actions_for[T: DayAction](self, action_type: type[T]) -> list[T]:
         return [a for a in self._all_actions() if isinstance(a, action_type)]

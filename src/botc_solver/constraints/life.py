@@ -42,10 +42,14 @@ class LifeContext(GameElement):
         )
 
     def clockwise_living_neighbor_of(self, time: Time, player: ExprRef):
-        return self._living_neighbor_of(self._time_ctx.clamp_time(time), player, backwards_step=self._player_ctx.counterclockwise_neighbor_of)
+        return self._living_neighbor_of(
+            self._time_ctx.clamp_time(time), player, backwards_step=self._player_ctx.counterclockwise_neighbor_of
+        )
 
     def counterclockwise_living_neighbor_of(self, time: Time, player: ExprRef):
-        return self._living_neighbor_of(self._time_ctx.clamp_time(time), player, backwards_step=self._player_ctx.clockwise_neighbor_of)
+        return self._living_neighbor_of(
+            self._time_ctx.clamp_time(time), player, backwards_step=self._player_ctx.clockwise_neighbor_of
+        )
 
     def living_player_count_at(self, time: Time) -> ExprRef:
         return Sum(If(self.is_alive_at(time, p), 1, 0) for p in self._player_ctx.player_symbols)

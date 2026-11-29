@@ -104,8 +104,8 @@ class ActionContext(GameElement):
             [
                 expr
                 for expr in (
-                effect.caused_selection(time, player) for effect in self._game_ctx.all_effects_for(ActionEffect)
-            )
+                    effect.caused_selection(time, player) for effect in self._game_ctx.all_effects_for(ActionEffect)
+                )
                 if expr is not None
             ],
             absent=self.SelectionSort.no_selection,

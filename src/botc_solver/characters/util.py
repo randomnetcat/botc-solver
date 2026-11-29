@@ -107,7 +107,11 @@ class CommonInfoCharacterDescriptor(NightCharacterDescriptorMixin, CommonDescrip
         reader = Const("reader", self._player_ctx.PlayerSort)
 
         return [
-            ForAll([reader], self._is_correct_read(t, reader, self._real_read(t, reader)), patterns=[self._real_read(t, reader)])
+            ForAll(
+                [reader],
+                self._is_correct_read(t, reader, self._real_read(t, reader)),
+                patterns=[self._real_read(t, reader)],
+            )
             for t in self._time_ctx.normal_times()
         ]
 

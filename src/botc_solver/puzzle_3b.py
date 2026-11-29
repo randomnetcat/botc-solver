@@ -58,26 +58,26 @@ def weekly_puzzle_3b():
     context.make_element(
         ScriptContext,
         headers=(
-                headers_for(
-                    [
-                        (Character.SAINT, CharacterKind.OUTSIDER),
-                        (Character.BUTLER, CharacterKind.OUTSIDER),
-                    ]
-                )
-                + [
-                    OneOfTwoCharacterHeader(Character.WASHERWOMAN, CharacterKind.TOWNSFOLK),
-                    OneOfTwoCharacterHeader(Character.LIBRARIAN, CharacterKind.OUTSIDER),
-                    OneOfTwoCharacterHeader(Character.INVESTIGATOR, CharacterKind.MINION),
-                    CommonHeader(Character.CHEF, CharacterKind.TOWNSFOLK, ChefDescriptor),
-                    CommonHeader(Character.EMPATH, CharacterKind.TOWNSFOLK, EmpathDescriptor),
-                    CommonHeader(Character.SLAYER, CharacterKind.TOWNSFOLK, SlayerDescriptor),
-                    CommonHeader(Character.RECLUSE, CharacterKind.OUTSIDER, RecluseDescriptor),
-                    CommonHeader(Character.DRUNK, CharacterKind.OUTSIDER, DrunkDescriptor),
-                    CommonHeader(Character.SPY, CharacterKind.MINION, SpyDescriptor),
-                    CommonHeader(Character.BARON, CharacterKind.MINION, BaronDescriptor),
-                    CommonHeader(Character.SCARLET_WOMAN, CharacterKind.MINION, ScarletWomanDescriptor),
-                    CommonHeader(Character.IMP, CharacterKind.DEMON, ImpDescriptor),
+            headers_for(
+                [
+                    (Character.SAINT, CharacterKind.OUTSIDER),
+                    (Character.BUTLER, CharacterKind.OUTSIDER),
                 ]
+            )
+            + [
+                OneOfTwoCharacterHeader(Character.WASHERWOMAN, CharacterKind.TOWNSFOLK),
+                OneOfTwoCharacterHeader(Character.LIBRARIAN, CharacterKind.OUTSIDER),
+                OneOfTwoCharacterHeader(Character.INVESTIGATOR, CharacterKind.MINION),
+                CommonHeader(Character.CHEF, CharacterKind.TOWNSFOLK, ChefDescriptor),
+                CommonHeader(Character.EMPATH, CharacterKind.TOWNSFOLK, EmpathDescriptor),
+                CommonHeader(Character.SLAYER, CharacterKind.TOWNSFOLK, SlayerDescriptor),
+                CommonHeader(Character.RECLUSE, CharacterKind.OUTSIDER, RecluseDescriptor),
+                CommonHeader(Character.DRUNK, CharacterKind.OUTSIDER, DrunkDescriptor),
+                CommonHeader(Character.SPY, CharacterKind.MINION, SpyDescriptor),
+                CommonHeader(Character.BARON, CharacterKind.MINION, BaronDescriptor),
+                CommonHeader(Character.SCARLET_WOMAN, CharacterKind.MINION, ScarletWomanDescriptor),
+                CommonHeader(Character.IMP, CharacterKind.DEMON, ImpDescriptor),
+            ]
         ),
     )
 

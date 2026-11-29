@@ -19,7 +19,6 @@ class CharacterHeader(abc.ABC):
     def descriptor(self, game_ctx: GameContext) -> "CharacterDescriptor": ...
 
 
-
 class CharacterDescriptor(abc.ABC):
     def __init__(self, game_ctx: GameContext):
         self._game_ctx = game_ctx

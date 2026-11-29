@@ -27,10 +27,7 @@ class GameEndContext(GameElement):
 
     def _evil_not_won(self, time: Time):
         return PbGe(
-            [
-                (self._life_ctx.is_alive_at(time, p), 1)
-                for p in self._player_ctx.player_symbols
-            ],
+            [(self._life_ctx.is_alive_at(time, p), 1) for p in self._player_ctx.player_symbols],
             3,
         )
 

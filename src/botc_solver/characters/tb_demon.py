@@ -21,7 +21,9 @@ class ImpDescriptor(CommonDescriptor, NightCharacterDescriptorMixin, DemonEffect
         self._player_ctx = self._game_ctx[PlayerContext]
         self._ability_ctx = self._game_ctx[AbilityContext]
 
-        self._kill_at = Function("imp_kill_at", self._time_ctx.TimeSort, self._player_ctx.PlayerSort, self._player_ctx.PlayerSort)
+        self._kill_at = Function(
+            "imp_kill_at", self._time_ctx.TimeSort, self._player_ctx.PlayerSort, self._player_ctx.PlayerSort
+        )
 
     def night_priority(self, *, first_night: bool) -> int:
         return priorities.TB_DEMON_PRIORITY
@@ -36,5 +38,5 @@ class ImpDescriptor(CommonDescriptor, NightCharacterDescriptorMixin, DemonEffect
                     self._kill_at(time, source) == target,
                 )
                 for source in self._player_ctx.player_symbols
-            )
+            ),
         )
