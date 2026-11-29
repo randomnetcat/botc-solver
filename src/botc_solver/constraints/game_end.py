@@ -36,5 +36,6 @@ class GameEndContext(GameElement):
 
     def constraints(self) -> list[ExprRef]:
         return [
-            And(self._good_not_won(t), self._evil_not_won(t)) for t in self._time_ctx.normal_times()
+            *[self._good_not_won(t) for t in self._time_ctx.normal_times()],
+            *[self._evil_not_won(t) for t in self._time_ctx.normal_times()],
         ]

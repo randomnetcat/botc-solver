@@ -95,21 +95,21 @@ class CommonInfoCharacterDescriptor(NightCharacterDescriptorMixin, CommonDescrip
         """Get a boolean expression indicating whether a read is correct at a given time and for a given player."""
         ...
 
-    def _possible_read_constraint(self, read_fn):
+    def _possible_read_constraints(self, read_fn):
         p = Const("p", self._player_ctx.PlayerSort)
 
-        return And(
+        return [
             ForAll([p], self._is_well_formed_read(read_fn(t, p)), patterns=[read_fn(t, p)])
             for t in self._time_ctx.normal_times()
-        )
+        ]
 
-    def _correct_read_constraint(self):
+    def _correct_read_constraints(self):
         reader = Const("reader", self._player_ctx.PlayerSort)
 
-        return And(
+        return [
             ForAll([reader], self._is_correct_read(t, reader, self._real_read(t, reader)), patterns=[self._real_read(t, reader)])
             for t in self._time_ctx.normal_times()
-        )
+        ]
 
     @abc.abstractmethod
     def _is_read_time(self, time: Time) -> ExprRef:
@@ -129,9 +129,9 @@ class CommonInfoCharacterDescriptor(NightCharacterDescriptorMixin, CommonDescrip
 
     def constraints(self) -> list[ExprRef]:
         return [
-            self._possible_read_constraint(self._fake_read),
-            self._possible_read_constraint(self._real_read),
-            self._correct_read_constraint(),
+            *self._possible_read_constraints(self._fake_read),
+            *self._possible_read_constraints(self._real_read),
+            *self._correct_read_constraints(),
         ]
 
 

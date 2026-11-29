@@ -105,10 +105,10 @@ class CharacterContext(GameElement):
 
         return Or(self.character_of(setup_time, p) == symbol for p in self._player_ctx.player_symbols)
 
-    def _believed_character_constraint(self):
+    def _believed_character_constraints(self):
         p = Const("p", self._player_ctx.PlayerSort)
 
-        return And(
+        return [
             ForAll(
                 [p],
                 And(
@@ -128,15 +128,15 @@ class CharacterContext(GameElement):
                 ),
             )
             for t in self._time_ctx.valid_times()
-        )
+        ]
 
-    def _initially_distinct_constraint(self):
+    def _initially_distinct_constraints(self):
         setup_time = self._time_ctx.setup_time()
 
-        return And(
+        return [
             Distinct(self._starting_character_of(p) for p in self._player_ctx.player_symbols),
             Distinct(self.believed_character_of(setup_time, p) for p in self._player_ctx.player_symbols),
-        )
+        ]
 
     def _initial_count_constraints(self) -> list[ExprRef]:
         base_counts = base_character_kind_counts_for(self._player_ctx.num_players)
@@ -204,9 +204,9 @@ class CharacterContext(GameElement):
 
     def constraints(self) -> list[ExprRef]:
         return [
-            self._initially_distinct_constraint(),
+            *self._initially_distinct_constraints(),
             *self._initial_count_constraints(),
-            self._believed_character_constraint(),
+            *self._believed_character_constraints(),
             *self._kind_constraints(),
             *self._change_constraints(),
         ]
