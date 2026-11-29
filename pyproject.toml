@@ -8,7 +8,8 @@ dependencies = [
 ]
 
 [project.scripts]
-botc-puzzle-3a = "botc_solver.puzzle:weekly_puzzle_3a"
+botc-puzzle-3a = "botc_solver.puzzle_3a:weekly_puzzle_3a"
+botc-puzzle-3b = "botc_solver.puzzle_3b:weekly_puzzle_3b"
 
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
