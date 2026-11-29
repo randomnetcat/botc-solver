@@ -2,7 +2,7 @@
 name = "botc-solver"
 version = "0.1.0"
 description = "Solver for Blood on the Clocktower"
-requires-python = ">=3.13"
+requires-python = ">=3.15"
 dependencies = [
     "z3-solver==5.4.1.0",
 ]
