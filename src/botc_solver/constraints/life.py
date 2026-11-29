@@ -54,20 +54,18 @@ class LifeContext(GameElement):
     def living_player_count_at(self, time: Time) -> ExprRef:
         return Sum(If(self.is_alive_at(time, p), 1, 0) for p in self._player_ctx.player_symbols)
 
-    def _life_constraints(self):
-        p = Const("p", self._player_ctx.PlayerSort)
+    def _life_at_setup_constraints(self):
+        return [self._is_alive(self._time_ctx.setup_time(), p) for p in self._player_ctx.player_symbols]
 
+    def _life_change_constraints(self):
         return [
-            ForAll([p], self._is_alive(self._time_ctx.setup_time(), p)),
-            *(
-                ForAll(
-                    [p],
-                    self._is_alive(t, p) == If(self.is_killed_at(t, p), False, self._is_alive(t - 1, p)),
-                    patterns=[self._is_alive(t, p)],
-                )
-                for t in self._time_ctx.normal_times()
-            ),
+            self._is_alive(t, p) == If(self.is_killed_at(t, p), False, self._is_alive(t - 1, p))
+            for p in self._player_ctx.player_symbols
+            for t in self._time_ctx.normal_times()
         ]
 
     def constraints(self) -> list[ExprRef]:
-        return self._life_constraints()
+        return [
+            *self._life_at_setup_constraints(),
+            *self._life_change_constraints(),
+        ]
