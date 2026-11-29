@@ -42,6 +42,7 @@ class GameContext:
         self._elements[element_type] = element
 
     def make_element[T: GameElement](self, element_type: type[T], **kwargs):
+        # ty: ignore[unknown-argument]; we want to throw if element_type lacks a game_ctx constructor parameter
         return self.add_element(element_type, element_type(game_ctx=self, **kwargs))
 
     def __getitem__[T: GameElement](self, element_type: type[T]) -> T:

@@ -1,4 +1,3 @@
-# ty: ignore[unsupported-operator]
 import abc
 import dataclasses
 from collections.abc import Iterable
