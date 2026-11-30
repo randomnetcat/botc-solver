@@ -46,12 +46,6 @@ class CharacterContext(GameElement):
         self.CharacterChangeKind.declare("changed", ("new_character", self.CharacterSort))
         self.CharacterChangeKind = self.CharacterChangeKind.create()
 
-        self._starting_character_of = Function(
-            "starting_character_of",
-            self._player_ctx.PlayerSort,
-            self.CharacterSort,
-        )
-
         self._character_of = Function(
             "character_of",
             self._time_ctx.TimeSort,
@@ -81,7 +75,7 @@ class CharacterContext(GameElement):
         return [self.symbol_for(x) for x in values]
 
     def starting_character_of(self, player: ExprRef) -> ExprRef:
-        return self._starting_character_of(player)
+        return self.character_of(self._time_ctx.setup_time(), player)
 
     def is_in_setup(self, character: Character) -> ExprRef:
         return Or(self.starting_character_of(p) == self.symbol_for(character) for p in self._player_ctx.player_symbols)
@@ -133,7 +127,7 @@ class CharacterContext(GameElement):
         setup_time = self._time_ctx.setup_time()
 
         return [
-            Distinct(self._starting_character_of(p) for p in self._player_ctx.player_symbols),
+            Distinct(self.starting_character_of(p) for p in self._player_ctx.player_symbols),
             Distinct(self.believed_character_of(setup_time, p) for p in self._player_ctx.player_symbols),
         ]
 
@@ -156,7 +150,7 @@ class CharacterContext(GameElement):
 
         actual_counts: dict[CharacterKind, ExprRef] = {
             kind: Sum(
-                If(self.character_kind(self._starting_character_of(p)) == self.symbol_for(kind), 1, 0)
+                If(self.character_kind(self.starting_character_of(p)) == self.symbol_for(kind), 1, 0)
                 for p in self._player_ctx.player_symbols
             )
             for kind in CharacterKind
@@ -188,24 +182,15 @@ class CharacterContext(GameElement):
         return [
             ForAll(
                 [p],
-                self._character_of(self._time_ctx.setup_time(), p) == self._starting_character_of(p),
-                patterns=[
-                    self._character_of(self._time_ctx.setup_time(), p),
-                ],
-            ),
-            *(
-                ForAll(
-                    [p],
-                    self._character_of(t, p)
-                    == If(
-                        self.CharacterChangeKind.is_changed(change_by_time[t]),
-                        self.CharacterChangeKind.new_character(change_by_time[t]),
-                        self._character_of(t - 1, p),
-                    ),
-                    patterns=[self._character_of(t, p)],
-                )
-                for t in self._time_ctx.normal_times()
-            ),
+                self._character_of(t, p)
+                == If(
+                    self.CharacterChangeKind.is_changed(change_by_time[t]),
+                    self.CharacterChangeKind.new_character(change_by_time[t]),
+                    self._character_of(t - 1, p),
+                ),
+                patterns=[self._character_of(t, p)],
+            )
+            for t in self._time_ctx.normal_times()
         ]
 
     def constraints(self) -> list[ExprRef]:
