@@ -166,28 +166,24 @@ class CharacterContext(GameElement):
         ]
 
     def _change_constraints(self) -> list[ExprRef]:
-        p = Const("p", self._player_ctx.PlayerSort)
-
         change_by_time = {
-            t: single_present_value_from(
+            (t, p): single_present_value_from(
                 [effect.change_at(t, p) for effect in self._game_ctx.all_effects_for(CharacterChangeEffect)],
                 absent=self.CharacterChangeKind.unchanged,
             )
             for t in self._time_ctx.normal_times()
+            for p in self._player_ctx.player_symbols
         }
 
         return [
-            ForAll(
-                [p],
-                self._character_of(t, p)
-                == If(
-                    self.CharacterChangeKind.is_changed(change_by_time[t]),
-                    self.CharacterChangeKind.new_character(change_by_time[t]),
-                    self._character_of(t - 1, p),
-                ),
-                patterns=[self._character_of(t, p)],
+            self._character_of(t, p)
+            == If(
+                self.CharacterChangeKind.is_changed(change_by_time[(t, p)]),
+                self.CharacterChangeKind.new_character(change_by_time[(t, p)]),
+                self._character_of(t - 1, p),
             )
             for t in self._time_ctx.normal_times()
+            for p in self._player_ctx.player_symbols
         ]
 
     def constraints(self) -> list[ExprRef]:
