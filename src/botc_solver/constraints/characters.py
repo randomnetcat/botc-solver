@@ -97,27 +97,20 @@ class CharacterContext(GameElement):
         return Or(self.character_of(setup_time, p) == symbol for p in self._player_ctx.player_symbols)
 
     def _believed_character_constraints(self):
-        p = Const("p", self._player_ctx.PlayerSort)
-
         return [
-            ForAll(
-                [p],
-                And(
-                    # Each player must always believe themself to be something eligible for their character.
-                    # For instance, a Drunk must always believe themself to be a Townsfolk, and an Imp must always
-                    # believe themself to be an Imp.
-                    Implies(
-                        self.character_of(t, p) == self.character_symbol_for(descriptor.character()),
-                        Or(
-                            self._believed_character_of(t, p) == candidate
-                            for candidate in self.character_symbols_for(descriptor.eligible_believed_characters())
-                        ),
-                    )
-                    for descriptor in self._script_ctx.character_descriptors()
+            # Each player must always believe themself to be something eligible for their character.
+            # For instance, a Drunk must always believe themself to be a Townsfolk, and an Imp must always
+            # believe themself to be an Imp.
+            Implies(
+                self.character_of(t, p) == self.character_symbol_for(descriptor.character()),
+                Or(
+                    self._believed_character_of(t, p) == candidate
+                    for candidate in self.character_symbols_for(descriptor.eligible_believed_characters())
                 ),
-                patterns=[self._believed_character_of(t, p)],
             )
             for t in self._time_ctx.valid_times()
+            for p in self._player_ctx.player_symbols
+            for descriptor in self._script_ctx.character_descriptors()
         ]
 
     def _initially_distinct_constraints(self):
