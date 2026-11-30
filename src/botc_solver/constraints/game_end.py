@@ -20,7 +20,7 @@ class GameEndContext(GameElement):
         return Or(
             And(
                 self._life_ctx.is_alive_at(time, p),
-                self._character_ctx.character_kind_of(time, p) == self._character_ctx.symbol_for(CharacterKind.DEMON),
+                self._character_ctx.character_kind_of(time, p) == self._character_ctx.kind_symbol_for(CharacterKind.DEMON),
             )
             for p in self._player_ctx.player_symbols
         )

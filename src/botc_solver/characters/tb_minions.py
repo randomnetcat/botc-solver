@@ -37,12 +37,12 @@ class SpyDescriptor(CommonDescriptor):
         target_kind = self._character_ctx.character_kind(character)
 
         return Or(
-            character == self._character_ctx.symbol_for(self.character()),
+            character == self._character_ctx.character_symbol_for(self.character()),
             And(
                 self._ability_ctx.has_real_ability(time, player, self.character()),
                 Or(
-                    target_kind == self._character_ctx.symbol_for(CharacterKind.TOWNSFOLK),
-                    target_kind == self._character_ctx.symbol_for(CharacterKind.OUTSIDER),
+                    target_kind == self._character_ctx.kind_symbol_for(CharacterKind.TOWNSFOLK),
+                    target_kind == self._character_ctx.kind_symbol_for(CharacterKind.OUTSIDER),
                 ),
             ),
         )
@@ -79,11 +79,11 @@ class ScarletWomanDescriptor(CommonDescriptor, CharacterChangeEffect):
                         self._character_ctx.character_kind(
                             self._registration_ctx.player_registered_character_at(time, passer)
                         )
-                        == self._character_ctx.symbol_for(CharacterKind.DEMON),
+                        == self._character_ctx.kind_symbol_for(CharacterKind.DEMON),
                     )
                     for passer in self._player_ctx.player_symbols
                 ),
             ),
-            self._character_ctx.CharacterChangeKind.changed(self._character_ctx.symbol_for(Character.IMP)),
+            self._character_ctx.CharacterChangeKind.changed(self._character_ctx.character_symbol_for(Character.IMP)),
             self._character_ctx.CharacterChangeKind.unchanged,
         )

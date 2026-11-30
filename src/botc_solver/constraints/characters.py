@@ -62,23 +62,20 @@ class CharacterContext(GameElement):
 
         self._kind_of_character = Function("kind_of_character", self.CharacterSort, self.CharacterKindSort)
 
-    def symbol_for(self, value: Character | CharacterKind) -> ExprRef:
-        if isinstance(value, Character):
-            return self._symbol_by_character[value]
+    def kind_symbol_for(self, kind: CharacterKind) -> ExprRef:
+        return self._symbol_by_character_kind[kind]
 
-        if isinstance(value, CharacterKind):
-            return self._symbol_by_character_kind[value]
+    def character_symbol_for(self, character: Character) -> ExprRef:
+        return self._symbol_by_character[character]
 
-        raise TypeError(f"Unexpected value: {value!r}")
-
-    def symbols_for(self, values: Iterable[Character] | Iterable[CharacterKind]) -> list[ExprRef]:
-        return [self.symbol_for(x) for x in values]
+    def character_symbols_for(self, values: Iterable[Character]) -> list[ExprRef]:
+        return [self.character_symbol_for(x) for x in values]
 
     def starting_character_of(self, player: ExprRef) -> ExprRef:
         return self.character_of(self._time_ctx.setup_time(), player)
 
     def is_in_setup(self, character: Character) -> ExprRef:
-        return Or(self.starting_character_of(p) == self.symbol_for(character) for p in self._player_ctx.player_symbols)
+        return Or(self.starting_character_of(p) == self.character_symbol_for(character) for p in self._player_ctx.player_symbols)
 
     def character_of(self, time: Time, player: ExprRef) -> ExprRef:
         return self._character_of(self._time_ctx.clamp_time(time), player)
@@ -95,7 +92,7 @@ class CharacterContext(GameElement):
 
     def character_in_setup(self, character: Character) -> ExprRef:
         setup_time = self._time_ctx.setup_time()
-        symbol = self.symbol_for(character)
+        symbol = self.character_symbol_for(character)
 
         return Or(self.character_of(setup_time, p) == symbol for p in self._player_ctx.player_symbols)
 
@@ -110,10 +107,10 @@ class CharacterContext(GameElement):
                     # For instance, a Drunk must always believe themself to be a Townsfolk, and an Imp must always
                     # believe themself to be an Imp.
                     Implies(
-                        self.character_of(t, p) == self.symbol_for(descriptor.character()),
+                        self.character_of(t, p) == self.character_symbol_for(descriptor.character()),
                         Or(
                             self._believed_character_of(t, p) == candidate
-                            for candidate in self.symbols_for(descriptor.eligible_believed_characters())
+                            for candidate in self.character_symbols_for(descriptor.eligible_believed_characters())
                         ),
                     )
                     for descriptor in self._script_ctx.character_descriptors()
@@ -150,7 +147,7 @@ class CharacterContext(GameElement):
 
         actual_counts: dict[CharacterKind, ExprRef] = {
             kind: Sum(
-                If(self.character_kind(self.starting_character_of(p)) == self.symbol_for(kind), 1, 0)
+                If(self.character_kind(self.starting_character_of(p)) == self.kind_symbol_for(kind), 1, 0)
                 for p in self._player_ctx.player_symbols
             )
             for kind in CharacterKind
@@ -164,7 +161,7 @@ class CharacterContext(GameElement):
 
     def _kind_constraints(self) -> list[ExprRef]:
         return [
-            self._kind_of_character(self.symbol_for(descriptor.character())) == self.symbol_for(descriptor.kind())
+            self._kind_of_character(self.character_symbol_for(descriptor.character())) == self.kind_symbol_for(descriptor.kind())
             for descriptor in self._script_ctx.character_descriptors()
         ]
 

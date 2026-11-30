@@ -30,7 +30,7 @@ class AlignmentContext(GameElement):
 
         for kind in CharacterKind:
             value = If(
-                player_kind == self._character_ctx.symbol_for(kind),
+                player_kind == self._character_ctx.kind_symbol_for(kind),
                 self.symbol_for(character_kind_alignment(kind)),
                 value,
             )

@@ -113,7 +113,7 @@ class SlayerDescriptor(CommonDescriptor, LifeEffect):
         return And(
             self._ability_ctx.has_real_ability(time, shooter, Character.SLAYER),
             self._character_ctx.character_kind(self._registration_ctx.player_registered_character_at(time, target))
-            == self._character_ctx.symbol_for(CharacterKind.DEMON),
+            == self._character_ctx.kind_symbol_for(CharacterKind.DEMON),
         )
 
     def constraints(self) -> list[ExprRef]:

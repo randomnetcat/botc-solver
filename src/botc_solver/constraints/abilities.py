@@ -39,13 +39,13 @@ class AbilityContext(GameElement):
 
     def has_believed_ability(self, time: Time, player: ExprRef, character: Character):
         return And(
-            self._character_ctx.believed_character_of(time, player) == self._character_ctx.symbol_for(character),
+            self._character_ctx.believed_character_of(time, player) == self._character_ctx.character_symbol_for(character),
             Or(self._life_ctx.is_alive_at(time, player), self._ability_survives_death(character)),
         )
 
     def has_real_ability(self, time: Time, player: ExprRef, character: Character):
         return And(
-            self._character_ctx.character_of(time, player) == self._character_ctx.symbol_for(character),
+            self._character_ctx.character_of(time, player) == self._character_ctx.character_symbol_for(character),
             Not(self.player_is_droisoned(time, player)),
             Or(self._life_ctx.is_alive_at(time, player), self._ability_survives_death(character)),
         )

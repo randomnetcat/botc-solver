@@ -50,7 +50,7 @@ class RegistrationContext(GameElement):
                     # TODO fix simplifying assumption: a character cannot cause a different player to misregister
                     Implies(
                         self._character_ctx.character_of(t, p)
-                        == self._character_ctx.symbol_for(descriptor.character()),
+                        == self._character_ctx.character_symbol_for(descriptor.character()),
                         And(
                             descriptor.can_register_as(
                                 time=t, player=p, character=self.player_registered_character_at(t, p)

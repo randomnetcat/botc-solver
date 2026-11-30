@@ -44,7 +44,7 @@ class CharacterDescriptor(abc.ABC):
     def can_register_as(self, time: Time, player: ExprRef, character: ExprRef) -> ExprRef:
         from botc_solver.constraints.characters import CharacterContext
 
-        return character == self._game_ctx[CharacterContext].symbol_for(self.character())
+        return character == self._game_ctx[CharacterContext].character_symbol_for(self.character())
 
     def can_alignment_register_as(self, time: Time, player: ExprRef, alignment: ExprRef) -> ExprRef:
         from botc_solver.constraints.alignment import AlignmentContext

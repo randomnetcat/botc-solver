@@ -26,12 +26,12 @@ class RecluseDescriptor(CommonDescriptor):
         target_kind = self._character_ctx.character_kind(character)
 
         return Or(
-            character == self._character_ctx.symbol_for(self.character()),
+            character == self._character_ctx.character_symbol_for(self.character()),
             And(
                 self._ability_ctx.has_real_ability(time, player, self.character()),
                 Or(
-                    target_kind == self._character_ctx.symbol_for(CharacterKind.MINION),
-                    target_kind == self._character_ctx.symbol_for(CharacterKind.DEMON),
+                    target_kind == self._character_ctx.kind_symbol_for(CharacterKind.MINION),
+                    target_kind == self._character_ctx.kind_symbol_for(CharacterKind.DEMON),
                 ),
             ),
         )

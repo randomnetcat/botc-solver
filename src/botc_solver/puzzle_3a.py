@@ -142,7 +142,7 @@ def _make_puzzle_state(game_ctx: GameContext) -> tuple[list[ExprRef], list[DayAc
             alignment_ctx.is_good(time_ctx.setup_time(), player),
             And(
                 character_ctx.believed_character_of(time_ctx.setup_time(), player)
-                == character_ctx.symbol_for(character),
+                == character_ctx.character_symbol_for(character),
                 (
                     action_ctx.player_read(time_ctx.night_step_time(1, NightStep(character, 0)), player) == read
                     if read is not None
@@ -158,12 +158,12 @@ def _make_puzzle_state(game_ctx: GameContext) -> tuple[list[ExprRef], list[DayAc
         claims_character(
             Sula,
             Character.INVESTIGATOR,
-            ReadSort.two_players_and_character_read(Me, Aoife, character_ctx.symbol_for(Character.BARON)),
+            ReadSort.two_players_and_character_read(Me, Aoife, character_ctx.character_symbol_for(Character.BARON)),
         ),
         claims_character(
             Matthew,
             Character.WASHERWOMAN,
-            ReadSort.two_players_and_character_read(Aoife, Oscar, character_ctx.symbol_for(Character.LIBRARIAN)),
+            ReadSort.two_players_and_character_read(Aoife, Oscar, character_ctx.character_symbol_for(Character.LIBRARIAN)),
         ),
         claims_character(
             Oscar,

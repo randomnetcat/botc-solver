@@ -64,7 +64,7 @@ class _OneOfTwoDescriptor(FirstNightInfoCharacterDescriptor):
             And(
                 Distinct(self._RawReadSort.first(read), self._RawReadSort.second(read)),
                 self._character_ctx.character_kind(self._RawReadSort.character(read))
-                == self._character_ctx.symbol_for(self._target_kind),
+                == self._character_ctx.kind_symbol_for(self._target_kind),
             ),
         )
 
@@ -85,7 +85,7 @@ class _OneOfTwoDescriptor(FirstNightInfoCharacterDescriptor):
                     self._character_ctx.character_kind(
                         self._registration_ctx.player_registered_character_at(time, subject)
                     )
-                    != self._character_ctx.symbol_for(self._target_kind)
+                    != self._character_ctx.kind_symbol_for(self._target_kind)
                     for subject in self._player_ctx.player_symbols
                 ),
             ),
