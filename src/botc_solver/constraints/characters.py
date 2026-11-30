@@ -115,16 +115,14 @@ class CharacterContext(GameElement):
                     # Each player must always believe themself to be something eligible for their character.
                     # For instance, a Drunk must always believe themself to be a Townsfolk, and an Imp must always
                     # believe themself to be an Imp.
-                    And(
-                        Implies(
-                            self.character_of(t, p) == self.symbol_for(descriptor.character()),
-                            Or(
-                                self._believed_character_of(t, p) == candidate
-                                for candidate in self.symbols_for(descriptor.eligible_believed_characters())
-                            ),
-                        )
-                        for descriptor in self._script_ctx.character_descriptors()
-                    ),
+                    Implies(
+                        self.character_of(t, p) == self.symbol_for(descriptor.character()),
+                        Or(
+                            self._believed_character_of(t, p) == candidate
+                            for candidate in self.symbols_for(descriptor.eligible_believed_characters())
+                        ),
+                    )
+                    for descriptor in self._script_ctx.character_descriptors()
                 ),
                 patterns=[self._believed_character_of(t, p)],
             )
